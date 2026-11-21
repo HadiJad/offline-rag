@@ -6,6 +6,7 @@ in sync with `docs/fa/` and with the code.
 ## Contents
 
 - [Architecture](architecture.md) — components, data flow, Mermaid diagram
+- [Documents and uploads](documents.md) — identity, dedup, sniffing, atomic replace
 - [Installation](installation.md) — online setup and air-gapped bundle
 - [Configuration](configuration.md) — every environment variable
 - [Persian/Arabic NLP](nlp.md) — normalization rules and rationale

@@ -10,10 +10,11 @@ TESTING = True
 
 _TEST_ROOT = Path(tempfile.mkdtemp(prefix="offline-rag-tests-"))
 DATA_DIR = _TEST_ROOT / "data"
-MEDIA_ROOT = DATA_DIR / "uploads"
+UPLOAD_DIR = DATA_DIR / "uploads"
+MEDIA_ROOT = UPLOAD_DIR
 INDEX_DIR = DATA_DIR / "indexes"
 OCR_CACHE_DIR = DATA_DIR / "ocr_cache"
-for _directory in (DATA_DIR, MEDIA_ROOT, INDEX_DIR, OCR_CACHE_DIR):
+for _directory in (DATA_DIR, UPLOAD_DIR, MEDIA_ROOT, INDEX_DIR, OCR_CACHE_DIR):
     _directory.mkdir(parents=True, exist_ok=True)
 
 DATABASES = {

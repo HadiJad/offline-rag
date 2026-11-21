@@ -11,6 +11,8 @@
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | میزبان‌های مجاز با کاما |
 | `DJANGO_TIME_ZONE` | `UTC` | منطقهٔ زمانی جنگو |
 | `DJANGO_DB_PATH` | `./data/db.sqlite3` | مسیر فایل SQLite |
+| `MAX_UPLOAD_SIZE` | `209715200` (۲۰۰ مگابایت) | حداکثر بایت پذیرفته‌شده برای بارگذاری |
+| `ALLOWED_UPLOAD_MIME_TYPES` | PDF/DOCX/PPTX/XLSX/EPUB/متن/CSV/HTML/تصویر | فهرست مجاز MIME تشخیص‌داده‌شده از محتوا |
 | `DATA_DIR` | `./data` | بارگذاری‌ها، نمایه‌ها، کش OCR، پایگاه داده |
 | `MODELS_DIR` | `./models` | فایل‌های مدل محلی (خارج از گیت) |
 | `LOG_DIR` | `./logs` | فایل‌های گزارش چرخشی |

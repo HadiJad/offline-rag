@@ -11,6 +11,8 @@ environment wins). Defaults are safe for a local single-user install.
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | Comma-separated hosts |
 | `DJANGO_TIME_ZONE` | `UTC` | Django time zone |
 | `DJANGO_DB_PATH` | `./data/db.sqlite3` | SQLite file path |
+| `MAX_UPLOAD_SIZE` | `209715200` (200 MiB) | Maximum accepted upload bytes |
+| `ALLOWED_UPLOAD_MIME_TYPES` | PDF/DOCX/PPTX/XLSX/EPUB/text/CSV/HTML/images | Comma-separated content-sniffed MIME allow-list |
 | `DATA_DIR` | `./data` | Uploads, indexes, OCR cache, DB |
 | `MODELS_DIR` | `./models` | Local model files (gitignored) |
 | `LOG_DIR` | `./logs` | Rotating log files |

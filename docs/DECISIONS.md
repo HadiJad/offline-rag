@@ -170,3 +170,30 @@ lists, exception lists) because aggressive Arabic/Persian stemming destroys
 meaning. Whether stems are weighted in BM25 will be decided by the M12
 evaluation harness; all three views are stored now so tuning does not require
 re-ingestion.
+
+---
+
+## D-012 — Content sniffing and document identity semantics
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+Uploads are validated by inspecting bytes (magic numbers, ZIP container
+structure, text decoding/classification), never by trusting the extension.
+Identity is `normalized_filename` (NFKC + casefold + basename) plus SHA-256.
+Semantics:
+
+- same name + same hash → no-op (“identical”);
+- same name + different hash → atomic in-place replacement, `version += 1`,
+  old chunks/files removed;
+- same hash + different name → not indexed twice; the caller may rename the
+  existing document (`rename_existing=True`) or keep the old name;
+- new name + new hash → new document.
+
+Files are streamed to a temp file with a size cap, moved with `os.replace`, and
+the old file is removed only after a successful replacement commit. A
+`post_delete` signal removes files for every deletion path.
+
+**Rejected:** extension-based validation (trivially spoofable), hash-only
+identity (would hide renames), and filename-only identity (would duplicate
+content).
+
