@@ -24,6 +24,7 @@ local models, OCR binaries or generated fixtures.
 
 Milestone 1: 5 smoke tests pass. Milestone 2 adds an extensive NLP suite
 covering every character/diacritic/ZWNJ/digit case in the specification.
+Full suite: **173 tests pass**, lint clean.
 
 ## Offline test
 

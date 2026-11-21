@@ -136,3 +136,37 @@ No Node build step. All CSS/JS/fonts are vendored under `static/`; Vazirmatn
 persisted in `localStorage` with a no-flash inline script and OS preference
 fallback. `dir="auto"` is applied to user/model text; stored text is always
 logical order.
+
+---
+
+## D-010 — Normalization is pure; ZWNJ/space equivalence lives in query variants
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+`normalize_search()` does not globally turn spaces between Persian morphemes
+into ZWNJ (or vice versa). The standalone word `می` can mean “wine”, and
+unconditional joining would corrupt valid text. Instead:
+
+- the search form is a deterministic, idempotent transform;
+- `generate_query_variants()` emits joined/spaced/half-space forms (plus
+  Arabic↔Persian yeh/kaf, digit and diacritic variants);
+- retrieval fuses variant results with weights;
+- an acceptance test asserts every required pair shares at least one search
+  form.
+
+This preserves both accuracy and the user-visible “all spellings match”
+behaviour. A strict search form preserves hamza/yeh/kaf/teh-marbuta/ZWNJ for
+exact quoted matches, scored higher than loose variants.
+
+---
+
+## D-011 — Three lexical views: words + conservative stems + char n-grams
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+FTS5 indexes normalized words, lightly stemmed words and character 3–5-grams.
+Stemming is deliberately conservative (minimum three characters, small affix
+lists, exception lists) because aggressive Arabic/Persian stemming destroys
+meaning. Whether stems are weighted in BM25 will be decided by the M12
+evaluation harness; all three views are stored now so tuning does not require
+re-ingestion.

@@ -1,7 +1,7 @@
 # Progress Ledger
 
 **Project:** Offline Multilingual (Persian / Arabic / English) Document-Grounded QA
-**Status:** Active development — Milestone 2 (NLP) in progress
+**Status:** Active development — Milestone 3 (documents/upload/dedup) next
 **Last updated:** 2026-11-21 (session 1)
 **Repository root:** `/home/itman/offline-rag` (fresh repository; the pre-existing
 FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
@@ -11,8 +11,8 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 | ID | Milestone | Status | Key files | Verification evidence | Notes |
 |---|---|---|---|---|---|
 | M1 | Repo skeleton, settings, docs scaffolding, PROGRESS.md | **DONE** | `config/settings/*`, `manage.py`, `apps/*/apps.py`, `templates/base.html`, `static/css/app.css`, `tests/test_m1_smoke.py`, `docs/PROGRESS.md`, `docs/DECISIONS.md` | `.venv/bin/python manage.py check` → no issues; `pytest -q` → 5 passed; `makemigrations --check` → no changes | Python 3.10 venv; Django 5.2.19 |
-| M2 | `apps/nlp`: normalization, offsets, language detection, tokenization, variants + tests | **IN_PROGRESS** | `apps/nlp/` | — | Next action below |
-| M3 | Document models, upload, dedup/overwrite | TODO | — | — | |
+| M2 | `apps/nlp`: normalization, offsets, language detection, tokenization, variants + tests | **DONE** | `apps/nlp/{constants,normalize,language,tokenize,variants}.py`, `apps/nlp/README.md`, `tests/unit/test_nlp_*.py`, `docs/en/nlp.md`, `docs/fa/nlp.md` | `.venv/bin/python -m pytest -q` → **173 passed**; `.venv/bin/ruff check .` → clean; acceptance-pair test covers ي/ی, ك/ک, harakat, digits, ZWNJ | Display + loose/strict search forms with char-level source offsets; idempotent normalization |
+| M3 | Document models, upload, dedup/overwrite | **IN_PROGRESS** | `apps/documents/` | — | Next action below |
 | M4 | Extraction (all formats) + OCR + quality scorer | TODO | — | — | |
 | M5 | Chunking + question-aware chunks | TODO | — | — | |
 | M6 | Background jobs + progress bar | TODO | — | — | |
@@ -29,19 +29,23 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 The Django project boots with four settings profiles (`base`, `dev`, `prod`,
 `test`), all application packages are registered, a bilingual landing page and
 a `/health/` endpoint are served from loopback, and offline environment flags
-are forced at settings import. No models or migrations exist yet beyond Django
-contrib apps. The existing `offline-ai` FastAPI prototype was inspected for
-context only; no code was copied.
+are forced at settings import. Milestone 2 is complete: `apps/nlp` provides
+display/loose/strict text forms with exact source offset maps, Arabic
+presentation-form folding, harakat/tatweel/Quranic-mark removal, Persian/Arabic
+letter and digit unification, ZWNJ modes, punctuation canonicalization,
+line-break/spacing repair, fa/ar/en/mixed detection, script-aware tokenization,
+conservative light stemming, character 3–5-grams and weighted query variants.
+The full suite (173 tests) passes and lint is clean. No document models exist
+yet.
 
 ## NEXT ACTION
 
-Implement Milestone 2 in `apps/nlp`: `normalize.py` (display + loose/strict
-search forms with offset mapping, ZWNJ handling, Arabic presentation forms,
-diacritics, letter/digit/punctuation unification), `language.py` (fa/ar/en/mixed
-detection), `tokenize.py` (script-aware words, char n-grams, conservative light
-stemming), `variants.py` (query variants), and a comprehensive pytest suite
-covering every character class in the master prompt. Then update this ledger,
-write bilingual NLP docs, and commit.
+Implement Milestone 3 in `apps/documents`: `Document` and related models
+(version/hash/filename identity, status, language, pages, chunks, OCR report
+fields), migration, content-sniffing upload validation, safe Unicode filename
+handling, atomic replace/delete semantics, and tests proving re-upload never
+duplicates and deletion leaves no orphan rows/files. Then update this ledger,
+write bilingual data-model/upload docs, and commit.
 
 ## Known issues / deviations
 
@@ -56,4 +60,8 @@ write bilingual NLP docs, and commit.
 - No `.env` committed; local dev uses defaults. Production requires
   `DJANGO_SECRET_KEY`.
 - `docs/en` and `docs/fa` currently contain the initial architecture,
-  configuration and installation overviews; they will be expanded per milestone.
+  configuration, installation, NLP and testing chapters; remaining chapters are
+  added per milestone.
+- `normalize_search` deliberately does **not** globally equate `می خواهم` with
+  `میخواهم` (the standalone word `می` can mean “wine”). Query variants provide
+  the equivalence; see D-010.

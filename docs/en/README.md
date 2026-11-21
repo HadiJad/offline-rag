@@ -18,5 +18,6 @@ milestone that implements them.
 
 ## Status
 
-Milestone 1 (skeleton) is complete; Milestone 2 (NLP) is in progress. See
-[`../PROGRESS.md`](../PROGRESS.md) for the authoritative ledger.
+Milestone 1 (skeleton) and Milestone 2 (NLP) are complete; Milestone 3
+(documents/upload/dedup) is next. See [`../PROGRESS.md`](../PROGRESS.md) for the
+authoritative ledger.
