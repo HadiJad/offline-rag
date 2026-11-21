@@ -1,0 +1,44 @@
+# مرجع پیکربندی
+
+همهٔ تنظیمات از طریق متغیرهای محیطی و فایل `.env` خوانده می‌شوند (متغیر محیطی
+موجود اولویت دارد). پیش‌فرض‌ها برای نصب محلی تک‌کاربره ایمن‌اند.
+
+| متغیر | پیش‌فرض | توضیح |
+|---|---|---|
+| `DJANGO_SETTINGS_MODULE` | `config.settings.dev` | پروفایل تنظیمات: `dev`، `prod`، `test` |
+| `DJANGO_SECRET_KEY` | مقدار موقت توسعه | برای `prod` **الزامی**؛ رشتهٔ تصادفی بلند |
+| `DJANGO_DEBUG` | `0` (پایه) / `1` (توسعه) | حالت اشکال‌زدایی |
+| `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | میزبان‌های مجاز با کاما |
+| `DJANGO_TIME_ZONE` | `UTC` | منطقهٔ زمانی جنگو |
+| `DJANGO_DB_PATH` | `./data/db.sqlite3` | مسیر فایل SQLite |
+| `DATA_DIR` | `./data` | بارگذاری‌ها، نمایه‌ها، کش OCR، پایگاه داده |
+| `MODELS_DIR` | `./models` | فایل‌های مدل محلی (خارج از گیت) |
+| `LOG_DIR` | `./logs` | فایل‌های گزارش چرخشی |
+| `LLM_PROFILE` | `small` | `small`، `medium`، `large` |
+| `LLM_BACKEND` | `llama_cpp` | پیاده‌سازی `LLMBackend` |
+| `LLM_MODEL_PATH` | خالی | مسیر صریح GGUF؛ خالی = پیش‌فرض پروفایل |
+| `LLM_CONTEXT_SIZE` | `4096` | پنجرهٔ زمینه بر حسب توکن |
+| `LLM_THREADS` | نصف هسته‌ها | تعداد رشته‌های CPU |
+| `LLM_TEMPERATURE` | `0.0` | دمای تولید (مستندمحوری) |
+| `LLM_GPU_LAYERS` | `0` | لایه‌های روی GPU؛ صفر = CPU |
+| `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | پوشهٔ مدل امبدینگ محلی |
+| `RERANKER_MODEL_PATH` | `./models/bge-reranker-v2-m3` | پوشهٔ رتبه‌بند محلی |
+| `RETRIEVAL_TOP_K` | `20` | تعداد نامزدهای برداری/واژگانی |
+| `RETRIEVAL_RERANK_TOP_K` | `8` | قطعه‌های باقی‌مانده پس از رتبه‌بندی |
+| `RETRIEVAL_MIN_SCORE` | `0.0` | آستانهٔ کفایت شواهد (تنظیم در گام ۱۲) |
+| `CHUNK_TARGET_TOKENS` | `500` | اندازهٔ هدف قطعه بر حسب توکن امبدینگ |
+| `CHUNK_OVERLAP_RATIO` | `0.12` | نسبت هم‌پوشانی |
+| `OCR_LANGUAGES` | `fas+ara+eng` | رشتهٔ زبان Tesseract |
+| `OCR_DPI` | `300` | DPI رستر کردن صفحات اسکن‌شده |
+| `OCR_MIN_CONFIDENCE` | `55` | پایین‌تر از این مقدار، OCR کم‌اطمینان علامت می‌خورد |
+| `LOG_LEVEL` | `INFO` | سطح گزارش ریشه |
+| `APP_LOG_LEVEL` | `INFO` | سطح گزارش برنامه |
+
+## پرچم‌های آفلاین (اجباری هنگام import)
+
+`HF_HUB_OFFLINE=1`، `TRANSFORMERS_OFFLINE=1`، `HF_DATASETS_OFFLINE=1`،
+`HF_HUB_DISABLE_TELEMETRY=1`، `DO_NOT_TRACK=1`، `ANONYMIZED_TELEMETRY=False`،
+`CHROMA_TELEMETRY_ENABLED=False`، `TOKENIZERS_PARALLELISM=false`.
+
+این مقادیر با `os.environ.setdefault` پیش از import هر کتابخانهٔ یادگیری ماشین
+تنظیم می‌شوند تا دسترسی ناخواسته به Hub ممکن نباشد.

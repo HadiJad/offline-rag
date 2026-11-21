@@ -1,0 +1,235 @@
+"""Base Django settings shared by every deployment profile.
+
+Runtime is fully offline: Hugging Face/Transformers hub access and common
+telemetry switches are disabled before any ML library is imported.  All paths
+are derived from ``BASE_DIR`` so the repository can be copied anywhere.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from config.env import env_bool, env_int, env_list, env_str, load_env
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+
+# Load .env before reading settings.  Real environment variables take priority.
+load_env(BASE_DIR / ".env")
+
+# ---------------------------------------------------------------------------
+# Offline guarantees (must be set before torch/transformers/chromadb imports).
+# ---------------------------------------------------------------------------
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+os.environ.setdefault("HF_DATASETS_OFFLINE", "1")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
+os.environ.setdefault("DO_NOT_TRACK", "1")
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+os.environ.setdefault("CHROMA_TELEMETRY_ENABLED", "False")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+DATA_DIR = Path(env_str("DATA_DIR", str(BASE_DIR / "data"))).expanduser()
+MODELS_DIR = Path(env_str("MODELS_DIR", str(BASE_DIR / "models"))).expanduser()
+UPLOAD_DIR = DATA_DIR / "uploads"
+INDEX_DIR = DATA_DIR / "indexes"
+OCR_CACHE_DIR = DATA_DIR / "ocr_cache"
+LOG_DIR = Path(env_str("LOG_DIR", str(BASE_DIR / "logs"))).expanduser()
+
+for _directory in (DATA_DIR, MODELS_DIR, UPLOAD_DIR, INDEX_DIR, OCR_CACHE_DIR, LOG_DIR):
+    _directory.mkdir(parents=True, exist_ok=True)
+
+# ---------------------------------------------------------------------------
+# Core
+# ---------------------------------------------------------------------------
+SECRET_KEY = env_str("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
+DEBUG = env_bool("DJANGO_DEBUG", False)
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", ("127.0.0.1", "localhost", "[::1]"))
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.humanize",
+    "apps.documents",
+    "apps.ingestion",
+    "apps.nlp",
+    "apps.retrieval",
+    "apps.qa",
+    "apps.llm",
+    "apps.ui",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates", BASE_DIR / "apps" / "ui" / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "django.template.context_processors.i18n",
+            ],
+        },
+    }
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+# ---------------------------------------------------------------------------
+# Database (SQLite by default; suitable for a single local user)
+# ---------------------------------------------------------------------------
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": Path(env_str("DJANGO_DB_PATH", str(DATA_DIR / "db.sqlite3"))),
+        "OPTIONS": {
+            "timeout": env_int("SQLITE_TIMEOUT_SECONDS", 30),
+            "init_command": "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;",
+        },
+    }
+}
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---------------------------------------------------------------------------
+# Authentication / sessions (no login by default; optional local login later)
+# ---------------------------------------------------------------------------
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_TRUSTED_ORIGINS = env_list(
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    ("http://127.0.0.1", "http://localhost"),
+)
+
+# ---------------------------------------------------------------------------
+# Internationalisation
+# ---------------------------------------------------------------------------
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("fa", "فارسی")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+USE_I18N = True
+USE_TZ = True
+TIME_ZONE = env_str("DJANGO_TIME_ZONE", "UTC")
+
+# ---------------------------------------------------------------------------
+# Static and media files (all frontend assets are vendored locally)
+# ---------------------------------------------------------------------------
+STATIC_URL = "/static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = UPLOAD_DIR
+
+FILE_UPLOAD_MAX_MEMORY_SIZE = env_int("FILE_UPLOAD_MAX_MEMORY_SIZE", 2 * 1024 * 1024)
+DATA_UPLOAD_MAX_MEMORY_SIZE = env_int("DATA_UPLOAD_MAX_MEMORY_SIZE", 512 * 1024 * 1024)
+DATA_UPLOAD_MAX_NUMBER_FILES = env_int("DATA_UPLOAD_MAX_NUMBER_FILES", 50)
+
+# ---------------------------------------------------------------------------
+# Project configuration (all overridable through .env)
+# ---------------------------------------------------------------------------
+OFFLINE_MODE = True
+HOST = env_str("APP_HOST", "127.0.0.1")
+PORT = env_int("APP_PORT", 8000)
+
+LLM_PROFILE = env_str("LLM_PROFILE", "small")
+LLM_BACKEND = env_str("LLM_BACKEND", "llama_cpp")
+LLM_MODEL_PATH = env_str("LLM_MODEL_PATH", "")
+LLM_CONTEXT_SIZE = env_int("LLM_CONTEXT_SIZE", 4096)
+LLM_THREADS = env_int("LLM_THREADS", max(1, (os.cpu_count() or 2) // 2))
+LLM_TEMPERATURE = env_str("LLM_TEMPERATURE", "0.0")
+LLM_GPU_LAYERS = env_int("LLM_GPU_LAYERS", 0)
+
+EMBEDDING_MODEL_PATH = env_str(
+    "EMBEDDING_MODEL_PATH", str(MODELS_DIR / "bge-m3")
+)
+RERANKER_MODEL_PATH = env_str(
+    "RERANKER_MODEL_PATH", str(MODELS_DIR / "bge-reranker-v2-m3")
+)
+
+RETRIEVAL_TOP_K = env_int("RETRIEVAL_TOP_K", 20)
+RETRIEVAL_RERANK_TOP_K = env_int("RETRIEVAL_RERANK_TOP_K", 8)
+RETRIEVAL_MIN_SCORE = env_str("RETRIEVAL_MIN_SCORE", "0.0")
+CHUNK_TARGET_TOKENS = env_int("CHUNK_TARGET_TOKENS", 500)
+CHUNK_OVERLAP_RATIO = env_str("CHUNK_OVERLAP_RATIO", "0.12")
+
+OCR_LANGUAGES = env_str("OCR_LANGUAGES", "fas+ara+eng")
+OCR_DPI = env_int("OCR_DPI", 300)
+OCR_MIN_CONFIDENCE = env_int("OCR_MIN_CONFIDENCE", 55)
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{asctime} {levelname} {name} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+        "file": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": str(LOG_DIR / "app.log"),
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 3,
+            "formatter": "verbose",
+            "encoding": "utf-8",
+        },
+    },
+    "root": {
+        "handlers": ["console", "file"],
+        "level": env_str("LOG_LEVEL", "INFO"),
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console", "file"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "apps": {
+            "handlers": ["console", "file"],
+            "level": env_str("APP_LOG_LEVEL", "INFO"),
+            "propagate": False,
+        },
+    },
+}
+
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"

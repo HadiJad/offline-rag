@@ -1,0 +1,22 @@
+# Offline Document QA — English documentation
+
+This directory is the English half of the bilingual documentation. It is kept
+in sync with `docs/fa/` and with the code.
+
+## Contents
+
+- [Architecture](architecture.md) — components, data flow, Mermaid diagram
+- [Installation](installation.md) — online setup and air-gapped bundle
+- [Configuration](configuration.md) — every environment variable
+- [Persian/Arabic NLP](nlp.md) — normalization rules and rationale
+- [Testing and evaluation](testing.md) — test suites and eval harness
+- [Troubleshooting](troubleshooting.md) — common local issues
+
+Additional chapters (data model, ingestion pipeline, chunking, retrieval,
+prompts, exam handling, “how to modify X”, limitations) are added in the
+milestone that implements them.
+
+## Status
+
+Milestone 1 (skeleton) is complete; Milestone 2 (NLP) is in progress. See
+[`../PROGRESS.md`](../PROGRESS.md) for the authoritative ledger.

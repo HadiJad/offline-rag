@@ -1,0 +1,138 @@
+# Technical Decision Log
+
+Dated decisions, trade-offs and rejected alternatives. New decisions are added
+at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
+
+---
+
+## D-001 — Start a new Django repository; do not modify the FastAPI prototype
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+`/home/itman/offline-ai` is an existing FastAPI + BM25 prototype. The master
+prompt requires Django, FAISS, hybrid retrieval, a DB-backed job queue and a
+full bilingual UI. Per the session protocol, because no `docs/PROGRESS.md`
+existed, this session starts a fresh repository at `/home/itman/offline-rag`.
+The prototype remains untouched for reference and user data preservation.
+
+**Rejected:** refactoring the FastAPI app in place (would mix architectures and
+risk destroying prior user work).
+
+---
+
+## D-002 — Python 3.10 virtual environment with Django 5.2 LTS
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+The host has Python 3.14 (too new for Django 5.2's supported range) and Python
+3.10. We use `/usr/bin/python3.10` in `.venv` and pin Django 5.2.19. Code targets
+Python 3.10 syntax (`from __future__ import annotations` where useful) while
+remaining compatible with 3.11/3.12 on other machines.
+
+**Rejected:** Django 6.x (prompt asks for Django 5.x); installing a new Python
+interpreter (unnecessary for a local offline deployment).
+
+---
+
+## D-003 — PyMuPDF for PDF extraction, with a documented licensing caveat
+
+**Date:** 2026-11-21 · **Status:** accepted with caveat
+
+PyMuPDF is the most reliable local PDF text/table extractor and is used for
+Milestone 4. It is AGPL-3.0, which conflicts with an MIT-only distribution.
+The project records this in `THIRD_PARTY_LICENSES.md`; an optional pure-Python
+(`pypdf`) fallback will be added so users can avoid AGPL if required. The
+default offline bundle documents the obligation.
+
+**Alternatives:** `pypdf` (weaker layout/table handling), `pdfplumber`
+(MIT, slower, still depends on pdfminer), `pdftotext` (external binary, weaker
+structure).
+
+---
+
+## D-004 — Model profile choices (to be validated in M8/M12)
+
+**Date:** 2026-11-21 · **Status:** proposed
+
+| Role | Default | License | Rationale |
+|---|---|---|---|
+| LLM small | Qwen2.5-3B-Instruct Q4_K_M | Apache-2.0 | Fits ~8 GB RAM CPU-only; good fa/ar/en |
+| LLM medium | Qwen2.5-7B-Instruct Q4_K_M | Apache-2.0 | Better reasoning if RAM ≥ 12 GB |
+| LLM large | Qwen2.5-14B-Instruct Q4_K_M | Apache-2.0 | Optional high-RAM profile |
+| Embeddings | BAAI/bge-m3 | MIT | Multilingual dense retrieval, 8k context |
+| Reranker | BAAI/bge-reranker-v2-m3 | Apache-2.0 | Strong multilingual cross-encoder |
+| OCR | Tesseract 5 + tessdata_best | Apache-2.0 | `fas`, `ara`, `eng` |
+
+The host has 3.8 GB RAM, so the small profile is the only practical local test
+target. The `LLMBackend` interface keeps model choice configurable; final
+selection and benchmark numbers will be recorded in M12.
+
+---
+
+## D-005 — Two text forms with explicit offset mapping
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+Every extracted block keeps:
+
+1. **display text** — original logical-order text, only safe cleanup (NFC,
+   control/BOM removal, line-ending normalization). Diacritics, ZWNJ and
+   presentation-form glyphs are preserved for citations.
+2. **search text** — aggressively normalized (NFKC, presentation forms folded,
+   diacritics/tatweel/BiDi marks removed, letter/digit/punctuation unification,
+   ZWNJ variants handled) for indexing and matching.
+
+A per-character offset map from search text back to display text lets citations
+highlight the exact original span. A separate **strict** search form preserves
+hamza/yeh/kaf distinctions so exact quoted matches can be scored higher.
+
+**Rejected:** normalizing in place (loses faithful quotes); storing only the
+original (misses spelling variants).
+
+---
+
+## D-006 — SQLite FTS5 + FAISS + RRF, no external search service
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+Metadata/chunks live in SQLite via Django ORM. Lexical search uses SQLite FTS5
+(BM25) over normalized pre-tokenized text plus a character n-gram column.
+Dense search uses `faiss-cpu` with `IndexIDMap` for id-based deletion. Results
+are fused with Reciprocal Rank Fusion and reranked locally. This avoids Redis,
+Elasticsearch and Chroma while satisfying deletion/atomicity requirements.
+
+---
+
+## D-007 — DB-backed worker queue, no Redis
+
+**Date:** 2026-11-21 · **Status:** proposed
+
+Use Huey with its SQLite storage backend (or `django-q2` ORM broker) for
+ingestion jobs so jobs survive restarts and can be retried. Final choice will
+be validated in M6 against Python 3.10 and Django 5.2. Jobs must be idempotent
+and resumable; a supervised worker is started by `scripts/run.sh`.
+
+---
+
+## D-008 — Offline installation artifacts
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+`scripts/download_models.sh` is the only network-using step. It downloads GGUF
+and Hugging Face model directories plus `tessdata_best`, verifies SHA-256
+checksums, and writes a manifest. `scripts/build_offline_bundle.sh` packages
+`pip download` wheels, models, tessdata and fonts for air-gapped installation.
+At runtime all HTTP access is loopback-only and a socket-blocking test enforces
+it.
+
+---
+
+## D-009 — UI: Django templates + vanilla JS, vendored fonts/assets
+
+**Date:** 2026-11-21 · **Status:** accepted
+
+No Node build step. All CSS/JS/fonts are vendored under `static/`; Vazirmatn
+(OFL-1.1) and Noto Naskh Arabic (OFL-1.1) will be added in M10. Theme is
+persisted in `localStorage` with a no-flash inline script and OS preference
+fallback. `dir="auto"` is applied to user/model text; stored text is always
+logical order.

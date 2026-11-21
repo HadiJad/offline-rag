@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Django
+*.log
+logs/
+staticfiles/
+data/
+media/
+db.sqlite3
+db.sqlite3-*
+*.sqlite3
+*.sqlite3-*
+
+# Local models and large assets
+models/*
+!models/.gitkeep
+wheels/
+offline_bundle/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+
+# Secrets and local configuration
+.env
+.env.local
+*.pem
+*.key
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

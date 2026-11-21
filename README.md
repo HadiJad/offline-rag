@@ -1,0 +1,46 @@
+# Offline Document QA (Persian / Arabic / English)
+
+A production-oriented, **fully offline** document-grounded question-answering
+system built with Django. Upload PDF, DOCX, PPTX, XLSX, CSV, HTML, Markdown,
+TXT and image files; the system extracts text (including OCR), normalizes
+Persian/Arabic/English text, chunks and indexes it, and answers questions with
+citations to the original passages.
+
+> **Status:** Milestone 1 complete (project skeleton). See
+> [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live ledger.
+
+## Principles
+
+- **Accuracy first.** Answers are grounded in retrieved evidence, with quotes
+  and citations; unsupported questions return “not found”.
+- **100% offline at runtime.** No cloud APIs, no telemetry, no CDN assets.
+- **Local models.** `llama-cpp-python` + GGUF LLM, local `bge-m3` embeddings
+  and `bge-reranker-v2-m3`, Tesseract OCR.
+- **Persian/Arabic aware.** Diacritics, ZWNJ, Arabic/Persian letter variants and
+  digit variants are normalized for search while original text is preserved.
+
+## Quick start (development)
+
+```bash
+python3.10 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Open <http://127.0.0.1:8000/>. The full setup/run/stop scripts and model
+download instructions are delivered in Milestone 11.
+
+## Documentation
+
+- English: [`docs/en/`](docs/en/)
+- فارسی: [`docs/fa/`](docs/fa/)
+- Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Progress ledger: [`docs/PROGRESS.md`](docs/PROGRESS.md)
+
+## License
+
+MIT. Model and font licenses are listed in
+[`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).

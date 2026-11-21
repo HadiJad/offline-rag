@@ -1,0 +1,26 @@
+{% load i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="{% if LANGUAGE_CODE == 'fa' %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Offline Document QA{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{% url 'ui:home' %}">Offline Document QA</a>
+    <nav aria-label="Language">
+      <a href="/" hreflang="en" lang="en">English</a>
+      <a href="/" hreflang="fa" lang="fa" dir="rtl">فارسی</a>
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <span>Runs fully offline · 100% local</span>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
