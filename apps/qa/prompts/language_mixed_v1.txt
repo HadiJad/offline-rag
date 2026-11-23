@@ -1,0 +1,2 @@
+LANGUAGE: Mixed Persian/Arabic and English.
+Write the answer in the dominant language of the question. Preserve quoted technical terms and names in their original language. Keep the labels ANSWER, SOURCES and QUOTES exactly in English.

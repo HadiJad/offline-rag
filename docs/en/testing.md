@@ -22,13 +22,16 @@ local models, OCR binaries or generated fixtures.
 
 ## Current status
 
-Full suite: **336 tests pass** (Python 3.10 venv), lint clean. Coverage now
-includes every M1–M8 area: normalization/detection/tokenization/variants,
+Full suite: **432 tests pass** (Python 3.10 venv), lint clean. Coverage now
+includes every M1–M9 area: normalization/detection/tokenization/variants,
 documents and dedup, extraction/OCR, chunking/question grouping, the durable job
 queue, hybrid retrieval (FAISS/FTS5/RRF/reranking, scope filters, refusal,
-context expansion, index cleanup on delete/replace/re-chunk) and the local LLM
-(profiles, streaming, cancellation, context accounting, status/health/CLI).
-Details per milestone are in [`../PROGRESS.md`](../PROGRESS.md).
+context expansion, index cleanup on delete/replace/re-chunk), the local LLM
+(profiles, streaming, cancellation, context accounting, status/health/CLI) and
+grounded QA (prompt safety, evidence budgets, citation/quote verification, all
+exam formats, direct-mode confirmation, conversation rewriting, persistence,
+streaming and cancellation). Details per milestone are in
+[`../PROGRESS.md`](../PROGRESS.md).
 
 ## Retrieval tests
 
@@ -53,6 +56,17 @@ prompts, streaming, temperature 0, stop sequences, cancellation, context
 overflow, tokenizer accounting and failure wrapping are tested without a model
 or the compiled runtime. Profile/URL/GGUF-header, registry cache, `/health/` and
 `manage.py llm_status` behaviour are covered too.
+
+## QA tests
+
+```bash
+.venv/bin/python -m pytest tests/unit/test_qa_*.py -q
+```
+
+A scripted `LLMBackend` and retrieval responses shaped like the production
+contract exercise grounded success, refusals, regeneration, Persian/Arabic quote
+parity, every exam type, direct-mode confirmation, follow-up rewriting,
+persistence, streaming and cancellation without model weights.
 
 ## Offline test
 

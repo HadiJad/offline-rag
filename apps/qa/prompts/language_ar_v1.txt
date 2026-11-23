@@ -1,0 +1,2 @@
+LANGUAGE: Arabic (العربية).
+Write the answer in Modern Standard Arabic. Preserve the exact wording of names and quotations. Keep the labels ANSWER, SOURCES and QUOTES exactly in English.

@@ -1,0 +1,2 @@
+LANGUAGE: Persian (فارسی).
+Write the answer in Persian. Use Persian punctuation and digits when the evidence uses them. Keep the labels ANSWER, SOURCES and QUOTES exactly in English.

@@ -5,6 +5,79 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
+## D-016 — Grounded QA: evidence labels, strict quote verification and exam-bank answers
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+Milestone 9 implements the answer layer in `apps.qa`. Accuracy and refusal
+behaviour take priority over always returning text.
+
+Choices:
+
+1. **Evidence is labelled, not identified by file path.** The prompt receives
+   `[S1]…[Sn]` blocks with filename/page/section headers; the model may only
+   cite those labels. Document ids and paths never become citable handles, so an
+   invented handle is detectable. `ContextSource.quote` remains the exact
+   retrieved child text even when parent/neighbour context is packed.
+2. **Hard context budget with an explicit failure.** The evidence budget is
+   `LLM_CONTEXT_SIZE − LLM_MAX_TOKENS − QA_CONTEXT_SAFETY_TOKENS` (optionally
+   capped by `QA_CONTEXT_MAX_TOKENS`). Oversized sources are truncated at a word
+   boundary and recorded; dropped sources carry a reason. If nothing fits, the
+   model is not called and the user gets `context_overflow`. This avoids the
+   silent evidence loss that `LLMContextOverflowError` was designed to prevent.
+3. **Deterministic verification is the gate.** Parsing tolerates markdown,
+   Persian/Arabic labels, guillemets and missing section labels; verification is
+   strict. Every cited `[S#]` must exist, every quote must occur verbatim after
+   loose normalization (harakat, yeh/kaf, digits, ZWNJ, presentation forms), a
+   quote found in a different source is a mismatch, every cited source needs a
+   verified quote, and a factual answer needs an inline citation. On failure the
+   pipeline regenerates once with the precise issue list, then withholds the
+   answer. `NOT_FOUND` is always a refusal. A configurable non-strict mode marks
+   the answer `verified=false` for debugging only.
+4. **Optional LLM faithfulness check is deliberately postponed.** The brief
+   lists it as optional. A second model pass would double latency and can itself
+   hallucinate; M12 must measure whether it reduces unsupported answers on the
+   gold set before it is enabled. It is documented as a known limitation rather
+   than silently simulated.
+5. **Exam questions are answered from the stored key, not generated.** The
+   chunker already keeps question + options + key together. Lookup is restricted
+   to question chunks, normalizes numbering/harakat/yeh-kaf/digits, requires an
+   exact match or a fuzzy score ≥ `QA_EXAM_MATCH_THRESHOLD` with at least two
+   meaningful tokens, and also compares the stem-plus-options form when the user
+   pastes options. MCQ supports multiple correct labels; true/false emits a
+   canonical verdict; fill-in-the-blank returns the exact term; descriptive
+   returns the stored answer. A missing key falls back to grounded QA; an
+   unrecognizable key becomes `needs_review` instead of a guess. The exam path
+   makes no model call.
+6. **Direct-model mode requires confirmation and is labelled ungrounded.** An
+   explicitly empty document scope returns `confirmation_required` with a
+   bilingual (en/fa/ar) payload and button labels; only `direct_confirmed=True`
+   calls the model, without retrieval. The result is `grounded=false`,
+   `verified=false` and has no citations, so the UI can label it as answered
+   without documents. A non-empty scope with direct mode is rejected.
+7. **Conversation memory is bounded and rewrites are sanitized.** Only answered
+   turns enter the window (`QA_MAX_HISTORY_TURNS`, `QA_HISTORY_CHARS`). Short or
+   follow-up questions are rewritten into one standalone query by the local
+   model; the rewrite is rejected if it echoes prompt labels, is too long, says
+   `NOT_FOUND` or equals the original. Any rewrite failure keeps the original
+   question, so chat never breaks.
+8. **Turn storage is structured.** `QATurn` stores citations, verification,
+   exam data, warnings and retrieval metadata as JSON, so old turns keep
+   rendering after prompt changes. Sequence allocation is transactional.
+
+**Prompt versioning:** templates are UTF-8 files named `<name>_<version>.txt`;
+`QA_PROMPT_VERSION` selects one. Structural labels stay English for
+deterministic parsing; a separate language instruction controls speech. Missing
+placeholders and path traversal are rejected at load time.
+
+**Rejected:** free-form model citations such as filenames/page numbers (easy to
+fabricate); trusting `generated answer` when the quote check fails; returning a
+best-effort answer in direct mode without confirmation; injecting retrieved text
+without `[S#]` labels; an unmeasured LLM-as-judge pass; storing prompt text in
+the conversation history; exam answers generated when a stored key exists.
+
+---
+
 ## D-015 — In-process llama.cpp with Qwen2.5 GGUF profiles
 
 **Date:** 2026-11-23 · **Status:** accepted

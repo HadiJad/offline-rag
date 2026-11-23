@@ -1,0 +1,12 @@
+Your previous answer failed citation verification. Fix every problem below and answer again using only the evidence.
+
+PROBLEMS:
+$issues
+
+REMINDER
+- Use only [S#] identifiers that exist in the evidence.
+- Put an inline [S#] citation after every factual sentence.
+- Copy quotations exactly from the cited evidence block; do not paraphrase or join distant passages.
+- If the evidence is insufficient, output exactly NOT_FOUND on the ANSWER line.
+
+$language_instruction

@@ -6,8 +6,9 @@ TXT and image files; the system extracts text (including OCR), normalizes
 Persian/Arabic/English text, chunks and indexes it, and answers questions with
 citations to the original passages.
 
-> **Status:** Milestones 1–8 complete (skeleton through local LLM backend). See
-> [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live ledger.
+> **Status:** Milestones 1–9 complete (skeleton through grounded QA, verification
+> and exam handling). See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live
+> ledger.
 
 ## Principles
 

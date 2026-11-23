@@ -1,0 +1,8 @@
+CONVERSATION CONTEXT (not evidence; use only to understand what the user refers to):
+$conversation
+
+EVIDENCE:
+$evidence
+
+QUESTION:
+$question

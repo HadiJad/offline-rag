@@ -33,6 +33,22 @@ environment wins). Defaults are safe for a local single-user install.
 | `LLM_CHAT_FORMAT` | `auto` | `auto` (GGUF template), `chatml`, `plain` |
 | `LLM_STOP_SEQUENCES` | `<|im_end|>` | Comma-separated stop strings |
 | `LLM_VERBOSE` | `0` | llama.cpp native logging |
+| `QA_PROMPT_VERSION` | `v1` | Versioned prompt template |
+| `QA_MAX_HISTORY_TURNS` | `6` | Answered turns used as conversation memory |
+| `QA_HISTORY_CHARS` | `3600` | Rendered history character cap |
+| `QA_STRICT_VERIFICATION` | `1` | Withhold answers that fail citation/quote checks |
+| `QA_MAX_VERIFICATION_RETRIES` | `1` | Regeneration attempts with feedback |
+| `QA_REQUIRE_SENTENCE_CITATIONS` | `0` | Flag long factual sentences without inline citations |
+| `QA_QUOTE_MIN_CHARS` | `8` | Minimum normalized quote length |
+| `QA_EXAM_ENABLED` | `1` | Question-bank lookup |
+| `QA_EXAM_TOP_K` | `10` | Question-chunk candidates |
+| `QA_EXAM_MATCH_THRESHOLD` | `0.82` | Minimum fuzzy question similarity |
+| `QA_MAX_CONTEXT_SOURCES` | `6` | Maximum evidence blocks sent to the model |
+| `QA_CONTEXT_SAFETY_TOKENS` | `128` | Reserved context margin |
+| `QA_CONTEXT_MAX_TOKENS` | `0` | Extra evidence cap; 0 = derive from LLM settings |
+| `QA_DIRECT_MODE_ENABLED` | `1` | Allow confirmed direct-model mode |
+| `QA_REWRITE_MAX_TOKENS` | `96` | Follow-up rewrite output budget |
+| `QA_REWRITE_MAX_CHARS` | `320` | Accepted rewrite length |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | Local embedding model directory |
 | `RERANKER_MODEL_PATH` | `./models/bge-reranker-v2-m3` | Local reranker directory |
 | `RETRIEVAL_EMBEDDING_BACKEND` | `auto` | `auto`, `local`, `hash` (dev/tests) or `disabled`; `auto` never hashes |

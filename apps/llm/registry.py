@@ -58,7 +58,9 @@ def package_available() -> bool:
     return importlib.util.find_spec("llama_cpp") is not None
 
 
-def _default_options() -> GenerationOptions:
+def default_generation_options() -> GenerationOptions:
+    """Grounding-friendly sampling defaults shared by QA and direct mode."""
+
     return GenerationOptions(
         max_tokens=int(_setting("LLM_MAX_TOKENS", DEFAULT_MAX_TOKENS)),
         temperature=float(_setting("LLM_TEMPERATURE", 0.0)),
@@ -67,6 +69,10 @@ def _default_options() -> GenerationOptions:
         stop=tuple(_setting("LLM_STOP_SEQUENCES", ()) or ()),
         seed=int(_setting("LLM_SEED", -1)),
     )
+
+
+# Backwards-compatible private alias used inside this module and by tests.
+_default_options = default_generation_options
 
 
 def llm_status(
@@ -263,6 +269,7 @@ __all__ = [
     "DISABLED_BACKENDS",
     "SUPPORTED_BACKENDS",
     "describe_status",
+    "default_generation_options",
     "get_llm_backend",
     "llm_status",
     "package_available",

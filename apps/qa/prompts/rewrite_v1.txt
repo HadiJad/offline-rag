@@ -1,0 +1,16 @@
+Rewrite the latest user question as one standalone search query that can be understood without the conversation.
+
+Rules:
+- Keep the user's language and script.
+- Resolve pronouns and references using the conversation.
+- Preserve names, numbers, and technical terms.
+- Do not answer the question.
+- Return exactly one line, with no quotes, labels, or explanation.
+
+CONVERSATION:
+$conversation
+
+LATEST QUESTION:
+$question
+
+STANDALONE QUERY:

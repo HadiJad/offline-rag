@@ -33,6 +33,22 @@
 | `LLM_CHAT_FORMAT` | `auto` | `auto` (قالب GGUF)، `chatml`، `plain` |
 | `LLM_STOP_SEQUENCES` | `<|im_end|>` | دنباله‌های توقف جداشده با کاما |
 | `LLM_VERBOSE` | `0` | گزارش بومی llama.cpp |
+| `QA_PROMPT_VERSION` | `v1` | قالب پرامپت نسخه‌دار |
+| `QA_MAX_HISTORY_TURNS` | `6` | نوبت‌های پاسخ‌داده برای حافظهٔ گفتگو |
+| `QA_HISTORY_CHARS` | `3600` | سقف نویسهٔ تاریخچهٔ رندرشده |
+| `QA_STRICT_VERIFICATION` | `1` | ارائه نکردن پاسخ ناموفق در بررسی ارجاع/نقل‌قول |
+| `QA_MAX_VERIFICATION_RETRIES` | `1` | تلاش‌های تولید دوباره با بازخورد |
+| `QA_REQUIRE_SENTENCE_CITATIONS` | `0` | علامت‌زدن جمله‌های بلند بدون ارجاع درون‌متنی |
+| `QA_QUOTE_MIN_CHARS` | `8` | حداقل طول نقل‌قول نرمال‌شده |
+| `QA_EXAM_ENABLED` | `1` | جست‌وجوی بانک پرسش |
+| `QA_EXAM_TOP_K` | `10` | نامزدهای قطعهٔ پرسش |
+| `QA_EXAM_MATCH_THRESHOLD` | `0.82` | حداقل شباهت فازی پرسش |
+| `QA_MAX_CONTEXT_SOURCES` | `6` | حداکثر بلوک شواهد ارسالی به مدل |
+| `QA_CONTEXT_SAFETY_TOKENS` | `128` | حاشیهٔ ایمنی زمینه |
+| `QA_CONTEXT_MAX_TOKENS` | `0` | سقف اضافی شواهد؛ ۰ = مشتق از تنظیمات LLM |
+| `QA_DIRECT_MODE_ENABLED` | `1` | اجازهٔ حالت مستقیم تأییدشده |
+| `QA_REWRITE_MAX_TOKENS` | `96` | بودجهٔ خروجی بازنویسی پرسش پیرو |
+| `QA_REWRITE_MAX_CHARS` | `320` | سقف طول بازنویسی پذیرفته‌شده |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | پوشهٔ مدل امبدینگ محلی |
 | `RERANKER_MODEL_PATH` | `./models/bge-reranker-v2-m3` | پوشهٔ رتبه‌بند محلی |
 | `RETRIEVAL_EMBEDDING_BACKEND` | `auto` | `auto`، `local`، `hash` (توسعه/آزمون) یا `disabled`؛ `auto` هرگز hash نمی‌شود |
