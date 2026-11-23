@@ -1,0 +1,41 @@
+# Offline model manifest (the only download source used by the app).
+#
+# Format (pipe separated, no spaces inside fields):
+#   kind|relative destination under MODELS_DIR|bytes|sha256|url
+#
+# Kinds are stable selectors used by scripts/download_models.sh:
+#   llm-small, llm-medium, llm-large, embedding, reranker, tessdata
+#
+# URLs are pinned to a Hugging Face commit or tessdata_best git commit.  The
+# SHA-256 values are the authoritative integrity check; sizes make truncation
+# obvious before hashing.  Licences:
+#   - Qwen2.5 GGUF models: Apache-2.0 (official Qwen repository; the 7B/14B
+#     single-file quantisations are from bartowski, which preserves the licence)
+#   - BAAI/bge-m3: MIT; BAAI/bge-reranker-v2-m3: Apache-2.0
+#   - tessdata_best: Apache-2.0
+#
+# Verify everything without downloading: scripts/download_models.sh --verify-only
+
+llm-small|llm/qwen2.5-3b-instruct-q4_k_m.gguf|2104932768|626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d|https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/7dabda4d13d513e3e842b20f0d435c732f172cbe/qwen2.5-3b-instruct-q4_k_m.gguf
+llm-medium|llm/qwen2.5-7b-instruct-q4_k_m.gguf|4683074240|65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423|https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf
+llm-large|llm/qwen2.5-14b-instruct-q4_k_m.gguf|8988110976|e47ad95dad6ff848b431053b375adb5d39321290ea2c638682577dafca87c008|https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-GGUF/resolve/05244aa5d871c661c80082a15d3bce44714d068d/Qwen2.5-14B-Instruct-Q4_K_M.gguf
+embedding|bge-m3/1_Pooling/config.json|191|e54c164a07274f2eb45bb724f54a79d1efcc90c41573887cd9a29aeee0597352|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/1_Pooling/config.json
+embedding|bge-m3/config.json|687|26159e7ad065073448460117eb24b7a4572f6f4e78eadff65dc0a11c052449fa|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/config.json
+embedding|bge-m3/config_sentence_transformers.json|123|1eef72430e7194a1e59680e635aed81ffa083f05668dbc5bb1c56c04c0999c38|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/config_sentence_transformers.json
+embedding|bge-m3/modules.json|349|84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/modules.json
+embedding|bge-m3/pytorch_model.bin|2271145830|b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/pytorch_model.bin
+embedding|bge-m3/sentence_bert_config.json|54|eb9b44b13c0f52a3b3685c3b1cbdea1ba8b04bea123b98f61610048940776eb1|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/sentence_bert_config.json
+embedding|bge-m3/sentencepiece.bpe.model|5069051|cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/sentencepiece.bpe.model
+embedding|bge-m3/special_tokens_map.json|964|8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/special_tokens_map.json
+embedding|bge-m3/tokenizer.json|17098108|21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/tokenizer.json
+embedding|bge-m3/tokenizer_config.json|444|a62b2b6784f990259fddef5f16388693a8043be4f69179e6a5257eeb3f9abac4|https://huggingface.co/BAAI/bge-m3/resolve/5617a9f61b028005a4858fdac845db406aefb181/tokenizer_config.json
+reranker|bge-reranker-v2-m3/config.json|795|13dcd6c31d9fec9d1d8e158702072f62d7fa7d312a64b9fe057bec9a08cfe41a|https://huggingface.co/BAAI/bge-reranker-v2-m3/resolve/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/config.json
+reranker|bge-reranker-v2-m3/model.safetensors|2271071852|d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286|https://huggingface.co/BAAI/bge-reranker-v2-m3/resolve/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/model.safetensors
+reranker|bge-reranker-v2-m3/sentencepiece.bpe.model|5069051|cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865|https://huggingface.co/BAAI/bge-reranker-v2-m3/resolve/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/sentencepiece.bpe.model
+reranker|bge-reranker-v2-m3/special_tokens_map.json|964|8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835|https://huggingface.co/BAAI/bge-reranker-v2-m3/resolve/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/special_tokens_map.json
+reranker|bge-reranker-v2-m3/tokenizer.json|17098273|69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15|https://huggingface.co/BAAI/bge-reranker-v2-m3/resolve/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/tokenizer.json
+reranker|bge-reranker-v2-m3/tokenizer_config.json|1173|7e4c1cc848840aeccdd763458c18dd525eb0f795c992e00ebe9c28554e7db2d4|https://huggingface.co/BAAI/bge-reranker-v2-m3/resolve/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/tokenizer_config.json
+tessdata|tessdata/ara.traineddata|12603724|ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896|https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/ara.traineddata
+tessdata|tessdata/eng.traineddata|15400601|8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba|https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/eng.traineddata
+tessdata|tessdata/fas.traineddata|3325955|99e420969b5ddd2cb135b416316a7ed417c59c4faf9e0d28941348f6448114df|https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/fas.traineddata
+tessdata|tessdata/osd.traineddata|10562727|9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff|https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/osd.traineddata

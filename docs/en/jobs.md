@@ -114,8 +114,8 @@ python manage.py run_worker --max-jobs 5 --poll-interval 2
 ```
 
 SIGINT/SIGTERM request a graceful stop after the current job. The worker logs
-claims, stage progress, retries and recoveries. `scripts/run.sh` will supervise it
-in M11; `scripts/stop.sh` signals it.
+claims, stage progress, retries and recoveries. `scripts/run.sh` supervises it;
+`scripts/stop.sh` signals the supervisor, which stops the worker.
 
 ## Progress weights
 

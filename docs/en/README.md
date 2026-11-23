@@ -14,6 +14,7 @@ in sync with `docs/fa/` and with the code.
 - [Local LLM](llm.md) — GGUF profiles, streaming, cancellation, readiness
 - [Grounded QA and exams](qa.md) — prompts, evidence packing, verification, exam handling, direct mode
 - [Web UI](ui.md) — bilingual pages, theme, streaming chat, sources, settings, Exit
+- [Run and stop](run.md) — supervisor, gunicorn/worker, PID files, Exit contract, logs
 - [Installation](installation.md) — online setup and air-gapped bundle
 - [Configuration](configuration.md) — every environment variable
 - [Persian/Arabic NLP](nlp.md) — normalization rules and rationale
@@ -25,7 +26,7 @@ limitations) are added in the milestone that implements them.
 
 ## Status
 
-Milestones 1–10 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
-chunking, background jobs, hybrid retrieval, local LLM, grounded QA, and the
-bilingual web UI) are complete. See [`../PROGRESS.md`](../PROGRESS.md) for the
-authoritative ledger.
+Milestones 1–11 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
+chunking, background jobs, hybrid retrieval, local LLM, grounded QA, the
+bilingual web UI, and lifecycle/offline-delivery scripts) are complete. See
+[`../PROGRESS.md`](../PROGRESS.md) for the authoritative ledger.

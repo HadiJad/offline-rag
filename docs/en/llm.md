@@ -103,7 +103,7 @@ A candidate must be a regular local file, at least 1 KiB, beginning with the
 `://` are rejected. Split shard sets are not yet supported.
 
 Canonical filenames live in `models/README.md`; `models/` is gitignored.
-`scripts/download_models.sh` (M11) fetches and checksums them. For a manual
+`scripts/download_models.sh` fetches and checksums them. For a manual
 air-gapped copy, run `python manage.py llm_status` to verify the header/size.
 
 ## Lifecycle and caching

@@ -1,8 +1,8 @@
 # Progress Ledger
 
 **Project:** Offline Multilingual (Persian / Arabic / English) Document-Grounded QA
-**Status:** Active development — Milestone 10 complete; Milestone 11 (scripts) next
-**Last updated:** 2026-11-23 (session 5)
+**Status:** Active development — Milestone 11 complete; Milestone 12 (evaluation and tuning) next
+**Last updated:** 2026-11-23 (session 6)
 **Repository root:** `/home/itman/offline-rag` (fresh repository; the pre-existing
 FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 
@@ -20,7 +20,7 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 | M8 | LLM backend (llama.cpp) + model management | **DONE** | `apps/llm/{base,profiles,llama_cpp_backend,registry}.py`, `management/commands/llm_status.py`, `README.md`, `tests/unit/test_llm_{base,profiles,llamacpp,registry}.py`, `docs/en/llm.md`, `docs/fa/llm.md`, `models/README.md`, `requirements-llm.txt` | `.venv/bin/python -m pytest tests/unit/test_llm_*.py -q` → **33 passed**; full suite → **336 passed**; `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; tests cover message/options validation, ChatML/plain prompts, token estimates, profile canonical/override/discovery/URL rejection/bad GGUF, lazy backend kwargs, streaming, temperature/stop, cancellation, context overflow, exact tokenizer accounting, runtime-failure wrapping, cache reload, status/health/CLI and disabled/unsupported backends | In-process llama.cpp (no Ollama/subprocess, D-015); `llama-cpp-python` and models are not installed on this host, so real-weight generation remains unverified until M11/M12 (fake runtime receives the exact production kwargs); readiness never loads the model |
 | M9 | Grounded QA + verification + exam handling + direct-model mode | **DONE** | `apps/qa/{pipeline,context,verification,exams,conversation,prompts,models,admin}.py`, `apps/qa/prompts/*.txt`, `apps/qa/migrations/0001_initial.py`, `apps/qa/README.md`, `tests/unit/{qa_helpers,test_qa_*}.py`, `docs/en/qa.md`, `docs/fa/qa.md`; settings/`.env.example` QA block; `apps/llm/registry.py` shared generation options | `.venv/bin/python -m pytest tests/unit/test_qa_*.py -q` → **96 passed**; full suite → **432 passed**; `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; tests cover prompt safety/versions, context budgets/truncation/dedup, parser tolerance, every verification failure, fa/ar quote parity (harakat/yeh/kaf/digits/ZWNJ), all exam formats and multi-correct keys, options-inclusive matching, history rewriting, localized refusals, direct-mode confirmation payload, exam answers without generation, persistence, streaming events, cancellation, overflow and missing runtime | Evidence blocks labelled `[S#]`; strict quote-in-source gate with one regeneration; model-reported NOT_FOUND is a refusal; exam path uses stored keys and never calls the model; direct mode requires confirmation and is labelled ungrounded; session review also fixed mid-stream cancellation detection and simplified retrieval-refusal normalization |
 | M10 | UI (chat, documents, dark/light, bilingual, sources, Exit) | **DONE** | `apps/ui/{views,urls,i18n,presentation,middleware,context_processors}.py`, `apps/ui/templatetags/ui_tags.py`, `config/runtime_preferences.py`, `templates/base.html`, `apps/ui/templates/ui/{home,documents,chat,settings,stopped,exit_error,_turn}.html`, `static/css/app.css`, `static/js/{common,theme,documents,chat,settings}.js`, `static/fonts/`, `tests/unit/test_ui_views.py`, `docs/en/ui.md`, `docs/fa/ui.md`, settings/`.env.example` UI block | `.venv/bin/python -m pytest tests/unit/test_ui_views.py -q` → **26 passed**; full suite → **458 passed**; `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; tests cover RTL/LTR cookie switching, no-flash script order and local fonts, embedded library/scope controls, existing turn/source rendering, upload→job→progress APIs, report and source quote highlighting, SSE result/refusal/confirmation events, generation 409/stop token, session-scoped conversation deletion, settings validation/persistence/reset, POST/CSRF/loopback Exit rejection, a real supervisor subprocess killing its child, and static-offline contracts | Server-rendered pages progressively enhanced by vanilla JS (D-017); shared fa/en dictionary instead of compiled gettext; scope shared through `localStorage`; SSE uses POST + `fetch` reader because `EventSource` cannot send CSRF; one generation per process with a cancellation registry; settings overlay is an atomic validated JSON allow-list applied by middleware and before jobs; Exit only signals the `run.sh` supervisor (full scripts M11); source panel renders the verified final result, not an unverified draft |
-| M11 | Scripts (setup/run/stop/offline bundle) | TODO | — | — | |
+| M11 | Scripts (setup/run/stop/offline bundle) | **DONE** | `scripts/{setup,run,stop,download_models,build_offline_bundle}.sh`, `scripts/lib/common.sh`, `scripts/models.lock`, `Makefile`, `requirements.txt` (gunicorn, WhiteNoise), `config/settings/{base,test}.py`, `tests/unit/test_scripts.py`, `docs/en/run.md`, `docs/fa/run.md`, installation/configuration/README/`.env.example` updates | `.venv/bin/python -m pytest -q` → **478 passed** (20 script tests); `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; a real `run.sh` + gunicorn/gthread + WhiteNoise start on 127.0.0.1 served `/health/`, `/`, CSS and the vendored font with 200, and `stop.sh` removed supervisor/web/worker PIDs and processes; script tests cover bash syntax/exec bits/help, manifest pinning for all model kinds, checksum accept/reject, dry-run output and a real supervisor with two sleep children that `stop.sh` stops | One supervisor owns the tree; gunicorn 27.0.1 `gthread` (1 worker/8 threads) + WhiteNoise 6.12.0 for static; manifest is commit-pinned and SHA-256 verified; 7B/14B use bartowski single-file Q4_K_M because official repos are split shards; bundle = source + wheels + models/tessdata + generated `install.sh`; decisions in D-018 |
 | M12 | Evaluation harness + tuning | TODO | — | — | |
 | M13 | Full bilingual docs + GitHub polish | TODO | — | — | |
 
@@ -81,22 +81,32 @@ copy, regenerate, session-scoped history and a source dialog that highlights the
 verified quote, a bilingual direct-mode confirmation flow, an allow-listed
 settings overlay persisted atomically and applied by the web middleware and
 ingestion worker, and a CSRF-protected loopback-only Exit endpoint that signals
-the supervisor PID. The full suite passes (458 tests) and lint is clean.
+the supervisor PID. Milestone 11 adds the lifecycle and delivery layer: an
+idempotent `setup.sh`, a checksum-pinned `download_models.sh` backed by
+`models.lock`, a supervisor `run.sh` that writes the PID file and runs gunicorn
+(`gthread`) plus the ingestion worker, a `stop.sh` that verifies the PID and
+cleans up children/PID files, a dry-run-capable `build_offline_bundle.sh` that
+produces source + wheels + verified models/tessdata + a generated offline
+installer, a `Makefile`, bilingual run/stop docs, and script tests that execute
+the real lifecycle. The full suite passes (478 tests) and lint is clean.
 
 ## NEXT ACTION
 
-Implement Milestone 11: lifecycle and offline-delivery scripts. Add idempotent
-`scripts/setup.sh` (venv, pinned requirements, Tesseract `fas`/`ara`/`eng`
-detection, directories, migrations), `scripts/download_models.sh` (the only
-online step: checksum-verified GGUF/bge/reranker/tessdata into `models/`),
-`scripts/build_offline_bundle.sh` (`pip download` wheels + models + tessdata +
-licenses), `scripts/run.sh` (preflight, migrate, write `SUPERVISOR_PID_FILE`,
-start web + ingestion worker + optional LLM warm-up, trap SIGTERM/SIGINT and stop
-all children, print the local URL), and `scripts/stop.sh` (read the PID file,
-signal the supervisor, verify children exit). Keep the M10 Exit contract:
-`run.sh` must own the PID file the UI signals and must stop the web server,
-worker, LLM process and any grandchildren. Add a `Makefile`, script tests where
-feasible, bilingual run/stop docs, then update PROGRESS/DECISIONS and commit.
+Implement Milestone 12: the evaluation harness and tuning. Create
+`scripts/eval.py` and a small freely-licensed gold set under `tests/eval/`
+covering Persian, Arabic (with/without harakat), English, mixed and
+cross-language questions; measure Recall@k/MRR for lexical, dense and hybrid
+retrieval, MCQ/true-false/fill-in-the-blank/descriptive correctness, citation
+and quote validity, and not-found correctness for questions absent from the
+documents. Tune `RETRIEVAL_CONFIDENCE_THRESHOLD`, `RETRIEVAL_MIN_COVERAGE`,
+RRF weights, `RETRIEVAL_RERANK_TOP_K` and `QA_EXAM_MATCH_THRESHOLD` on the gold
+set, record the before/after metrics in `docs/en/testing.md` and
+`docs/fa/testing.md`, and decide (with measurements) whether the optional
+LLM-as-judge faithfulness pass is worth enabling. Keep the deterministic
+quote/citation gate as the production refusal rule. If no large model is
+installed on the host, run the harness with explicit `hash`/`heuristic`
+backends and a fake LLM for pipeline metrics, and mark real-weight metrics as
+pending. Then update `docs/PROGRESS.md`/`docs/DECISIONS.md` and commit M12.
 
 ## Known issues / deviations
 
@@ -104,8 +114,10 @@ feasible, bilingual run/stop docs, then update PROGRESS/DECISIONS and commit.
   available `/usr/bin/python3.10` and documents Python 3.10+ (3.11+ recommended
   in docs; see `DECISIONS.md` D-002).
 - Tesseract has `fas`, `eng`, `osd` installed but **not `ara`** on this machine.
-  `scripts/setup.sh` must install/download `ara.traineddata`; OCR tests that need
-  Arabic will be skipped until it exists (M4).
+  `scripts/download_models.sh --tessdata` downloads `ara.traineddata` into
+  `MODELS_DIR/tessdata` and `run.sh`/`setup.sh` export that directory as
+  `TESSDATA_PREFIX`; the system package can be installed instead. OCR tests that
+  need Arabic are skipped until it exists (M4).
 - PyMuPDF is AGPL-3.0; the project is MIT. Tracked as D-003 with a planned
   optional extraction backend.
 - No `.env` committed; local dev uses defaults. Production requires
@@ -130,6 +142,12 @@ feasible, bilingual run/stop docs, then update PROGRESS/DECISIONS and commit.
   overlay, UI tests) while the ledger still marked M10 TODO and `DECISIONS.md`
   lacked D-017. It was reviewed, completed and verified rather than recreated;
   D-017 and the M10 evidence row were added in this session.
+- **Session 6:** the M11 shell scripts and manifest existed uncommitted. They
+  were reviewed, and the review fixed a real `download_models.sh` bug (an EXIT
+  trap returning 1 after a successful verification), made PID liveness
+  zombie-aware so `stop.sh` exits cleanly, narrowed the supervisor ownership
+  match, simplified the generated offline installer's array expansion, wired
+  WhiteNoise, and added the missing tests/docs before commit.
 - `normalize_search` deliberately does **not** globally equate `می خواهم` with
   `میخواهم` (the standalone word `می` can mean “wine”). Query variants provide
   the equivalence; see D-010.
@@ -158,8 +176,14 @@ feasible, bilingual run/stop docs, then update PROGRESS/DECISIONS and commit.
 - `llama-cpp-python` and GGUF weights are **not installed** on this host. LLM
   behaviour is verified with an injected fake runtime that receives the
   production keyword arguments; real-weight generation and quality are deferred
-  to M11/M12. The app reports the missing runtime/model explicitly and keeps
+  to M12. The app reports the missing runtime/model explicitly and keeps
   ingestion/lexical retrieval usable.
+- The M11 scripts were exercised without downloading the multi-gigabyte GGUF and
+  BAAI weights: the manifest URLs, sizes and SHA-256 values were fetched and
+  pinned, `--verify-only` was tested against synthetic files, and the real
+  gunicorn/worker lifecycle was smoke-tested. A full `download_models.sh --all`
+  plus real-model answer generation remains an M12/acceptance activity on a host
+  with the models (or after an offline bundle install).
 - `LLM_CHAT_FORMAT=auto` relies on the template embedded in the GGUF. If a model
   lacks a usable template, set `LLM_CHAT_FORMAT=chatml` or `plain`. Split GGUF
   shard sets are not yet supported.
@@ -172,13 +196,19 @@ feasible, bilingual run/stop docs, then update PROGRESS/DECISIONS and commit.
   list attached to cleared text. Streamed `sources` events remain in the contract
   for future progressive UI.
 - The Exit button only signals the supervisor PID; the full process tree is
-  owned by `scripts/run.sh` and `scripts/stop.sh`, delivered in M11. Until those
-  scripts exist, Exit reports a clear configuration error when no PID file is
-  present.
+  owned by `scripts/run.sh` and `scripts/stop.sh` (M11). `stop.sh` verifies that
+  the PID still looks like `run.sh`, treats zombies as stopped and escalates
+  TERM→KILL; when no PID file exists the UI reports a clear configuration error.
 - UI behaviour is tested through Django request/response tests and static
   contract checks (no browser automation or screenshot suite). JavaScript is
   dependency-free and no Node build/test step is required; manual browser
-  verification remains part of M11/M12 acceptance.
+  verification remains part of M12 acceptance.
+- gunicorn runs one worker by design: llama.cpp contexts and the generation lock
+  are process-local, and the DB queue is sized for one worker. Threads provide
+  concurrency. `run.sh --workers N` warns for N > 1.
+- WhiteNoise serves collected static files; `run.sh` runs `collectstatic` on
+  each start and `WHITENOISE_MAX_AGE=0` avoids stale assets. A manual
+  `runserver` under `prod` without `collectstatic` will not serve static files.
 - `RETRIEVAL_CONFIDENCE_THRESHOLD` (0.35), `RETRIEVAL_MIN_COVERAGE` (0.30) and
   `QA_EXAM_MATCH_THRESHOLD` (0.82) are conservative initial values; M12 must tune
   them on the gold set and record recall/refusal/exam trade-offs.

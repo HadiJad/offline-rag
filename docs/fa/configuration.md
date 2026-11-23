@@ -5,7 +5,7 @@
 
 | متغیر | پیش‌فرض | توضیح |
 |---|---|---|
-| `DJANGO_SETTINGS_MODULE` | `config.settings.dev` | پروفایل تنظیمات: `dev`، `prod`، `test` |
+| `DJANGO_SETTINGS_MODULE` | `config.settings.prod` | پروفایل تنظیمات: `dev`، `prod`، `test` |
 | `DJANGO_SECRET_KEY` | مقدار موقت توسعه | برای `prod` **الزامی**؛ رشتهٔ تصادفی بلند |
 | `DJANGO_DEBUG` | `0` (پایه) / `1` (توسعه) | حالت اشکال‌زدایی |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | میزبان‌های مجاز با کاما |
@@ -80,6 +80,7 @@
 | `CHUNK_INCLUDE_HEADINGS` | `1` | نگه‌داشتن قطعه‌های سرتیتر مستقل |
 | `CHUNK_TOKENIZER_PATH` | خالی | پوشهٔ اختیاری توکنایزر محلی |
 | `OCR_LANGUAGES` | `fas+ara+eng` | رشتهٔ زبان Tesseract |
+| `TESSDATA_PREFIX` | تنظیم‌نشده | پوشهٔ شامل `*.traineddata`؛ `run.sh` در صورت وجود `MODELS_DIR/tessdata` را تنظیم می‌کند |
 | `OCR_DPI` | `300` | DPI رستر کردن صفحات اسکن‌شده |
 | `OCR_MIN_CONFIDENCE` | `55` | پایین‌تر از این مقدار، OCR کم‌اطمینان علامت می‌خورد |
 | `OCR_ENABLED` | `1` | کلید اصلی OCR |
@@ -106,10 +107,26 @@
 | `LOG_LEVEL` | `INFO` | سطح گزارش ریشه |
 | `APP_LOG_LEVEL` | `INFO` | سطح گزارش برنامه |
 | `APP_HOST` / `APP_PORT` | `127.0.0.1` / `8000` | نشانی loopback رابط برای اسکریپت اجرا |
+| `WHITENOISE_MAX_AGE` | `0` | ثانیهٔ کش مرورگر برای فایل‌های ایستای جمع‌آوری‌شده (۰ = اعتبارسنجی دوباره) |
 | `RUNTIME_SETTINGS_FILE` | `data/runtime_settings.json` | لایهٔ تنظیمات اعتبارسنجی‌شدهٔ صفحهٔ تنظیمات |
 | `SUPERVISOR_PID_FILE` | `data/run/supervisor.pid` | PIDی که دکمهٔ خروج سیگنال می‌گیرد |
 | `EXIT_SIGNAL_DELAY_SECONDS` | `0.35` | تأخیر پیش از `SIGTERM` به ناظر |
 | `EXIT_ALLOWED_REMOTE_ADDRS` | `127.0.0.1,::1` | نشانی‌های loopback مجاز برای خروج |
+
+## بازنویسی‌های چرخهٔ عمر (`scripts/run.sh` / `stop.sh`)
+
+این‌ها فقط توسط اسکریپت‌های پوسته خوانده می‌شوند، نه جنگو. گزینه‌های خط فرمان
+اولویت دارند.
+
+| متغیر | پیش‌فرض | توضیح |
+|---|---|---|
+| `RUN_DIR` | پوشهٔ `SUPERVISOR_PID_FILE` | محل `web.pid`، `worker.pid` و قفل |
+| `RUN_LOG_DIR` | `LOG_DIR` | بازنویسی پوشهٔ گزارش وب/کارگر |
+| `STOP_TIMEOUT_SECONDS` | `20` | مهلت پیش از `SIGKILL` فرزندان در `run.sh` |
+| `RUN_START_DELAY_SECONDS` | `1` | تأخیر بررسی راه‌اندازی |
+| `RUN_WEB_WORKERS` / `RUN_WEB_THREADS` | `1` / `8` | تعداد فرایند/رشتهٔ gunicorn |
+| `RUN_WEB_TIMEOUT` / `RUN_WEB_GRACEFUL_TIMEOUT` | `300` / `15` | مهلت درخواست/توقف نرم gunicorn |
+| `WEB_COMMAND` / `WORKER_COMMAND` | خالی | جایگزینی دستور فرزندان (پیشرفته/آزمون) |
 
 ## پرچم‌های آفلاین (اجباری هنگام import)
 

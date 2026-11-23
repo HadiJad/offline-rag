@@ -5,7 +5,7 @@ environment wins). Defaults are safe for a local single-user install.
 
 | Variable | Default | Description |
 |---|---|---|
-| `DJANGO_SETTINGS_MODULE` | `config.settings.dev` | Settings profile: `dev`, `prod`, `test` |
+| `DJANGO_SETTINGS_MODULE` | `config.settings.prod` | Settings profile: `dev`, `prod`, `test` |
 | `DJANGO_SECRET_KEY` | dev placeholder | **Required** for `prod`; long random string |
 | `DJANGO_DEBUG` | `0` (base) / `1` (dev) | Debug mode |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | Comma-separated hosts |
@@ -80,6 +80,7 @@ environment wins). Defaults are safe for a local single-user install.
 | `CHUNK_INCLUDE_HEADINGS` | `1` | Keep standalone heading chunks |
 | `CHUNK_TOKENIZER_PATH` | empty | Optional local tokenizer directory |
 | `OCR_LANGUAGES` | `fas+ara+eng` | Tesseract language string |
+| `TESSDATA_PREFIX` | unset | Directory containing `*.traineddata`; `run.sh` sets `MODELS_DIR/tessdata` when present |
 | `OCR_DPI` | `300` | Rasterization DPI for scanned pages |
 | `OCR_MIN_CONFIDENCE` | `55` | Below this, flag low-confidence OCR |
 | `OCR_ENABLED` | `1` | Master OCR switch |
@@ -106,10 +107,25 @@ environment wins). Defaults are safe for a local single-user install.
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `APP_LOG_LEVEL` | `INFO` | Application logger level |
 | `APP_HOST` / `APP_PORT` | `127.0.0.1` / `8000` | Loopback UI bind address used by the run script |
+| `WHITENOISE_MAX_AGE` | `0` | Browser cache seconds for collected static files (0 = revalidate) |
 | `RUNTIME_SETTINGS_FILE` | `data/runtime_settings.json` | Validated settings-page overlay |
 | `SUPERVISOR_PID_FILE` | `data/run/supervisor.pid` | PID signalled by the Exit button |
 | `EXIT_SIGNAL_DELAY_SECONDS` | `0.35` | Delay before the supervisor receives `SIGTERM` |
 | `EXIT_ALLOWED_REMOTE_ADDRS` | `127.0.0.1,::1` | Loopback addresses allowed to call Exit |
+
+## Lifecycle overrides (`scripts/run.sh` / `stop.sh`)
+
+These are read by the shell scripts only, not by Django. Command-line flags win.
+
+| Variable | Default | Description |
+|---|---|---|
+| `RUN_DIR` | directory of `SUPERVISOR_PID_FILE` | Holds `web.pid`, `worker.pid`, the lock |
+| `RUN_LOG_DIR` | `LOG_DIR` | Overrides the web/worker log directory |
+| `STOP_TIMEOUT_SECONDS` | `20` | Grace period before child `SIGKILL` in `run.sh` |
+| `RUN_START_DELAY_SECONDS` | `1` | Startup check delay |
+| `RUN_WEB_WORKERS` / `RUN_WEB_THREADS` | `1` / `8` | gunicorn process/thread counts |
+| `RUN_WEB_TIMEOUT` / `RUN_WEB_GRACEFUL_TIMEOUT` | `300` / `15` | gunicorn request/graceful timeouts |
+| `WEB_COMMAND` / `WORKER_COMMAND` | empty | Replace the child commands (advanced/testing) |
 
 ## Offline flags (forced at import)
 

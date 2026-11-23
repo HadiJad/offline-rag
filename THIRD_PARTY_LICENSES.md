@@ -7,10 +7,12 @@ when building an offline bundle. It is updated as components are integrated.
 | Component | Version / file | License | Notes |
 |---|---|---|---|
 | Django | 5.2.x | BSD-3-Clause | Web framework |
+| gunicorn | 27.0.1 | MIT | WSGI server (`gthread`) |
+| WhiteNoise | 6.12.0 | MIT | Serves collected static files from gunicorn |
 | Python | 3.10+ | PSF-2.0 | Runtime |
 | SQLite | system | Public domain | Metadata store; FTS5 enabled |
 | Tesseract OCR | 5.x | Apache-2.0 | OCR engine |
-| tessdata_best (`fas`, `ara`, `eng`) | latest | Apache-2.0 | Download in setup |
+| tessdata_best (`fas`, `ara`, `eng`, `osd`) | pinned commit `e12c65a` | Apache-2.0 | Bundled/downloaded Tesseract data |
 | PyMuPDF | 1.24+ | AGPL-3.0 (or commercial) | PDF parsing; see decision log |
 | python-docx / python-pptx / openpyxl | current | MIT | Office formats |
 | Pillow | current | HPND | Images |

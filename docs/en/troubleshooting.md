@@ -26,14 +26,15 @@ APP_PORT=8001 python manage.py runserver 127.0.0.1:8001
 tesseract --list-langs   # must include fas, ara, eng
 ```
 
-Install `tesseract-ocr-ara` or download `ara.traineddata` from
-`tessdata_best` into the system tessdata directory. Full setup script: M11.
+Install `tesseract-ocr-ara` or run `scripts/download_models.sh --tessdata` to
+place `ara.traineddata` in `models/tessdata`; `run.sh` exports that directory as
+`TESSDATA_PREFIX`.
 
 ## Models not found
 
 Models are intentionally not committed. Run `scripts/download_models.sh` on a
-connected machine (M11), or copy a prepared `models/` directory. At runtime the
-app never downloads models.
+connected machine, or copy a prepared `models/` directory. At runtime the app
+never downloads models.
 
 ## Production refuses to start
 

@@ -10,10 +10,13 @@ This directory is gitignored. Nothing here is downloaded at runtime.
 | `medium` | `qwen2.5-7b-instruct-q4_k_m.gguf` | ~4.5 GiB | Apache-2.0 |
 | `large` | `qwen2.5-14b-instruct-q4_k_m.gguf` | ~8.6 GiB | Apache-2.0 |
 
-Source: the official `Qwen/Qwen2.5-*-Instruct-GGUF` repositories. A file with a
-different but recognizable name (contains the profile size, `instruct`/`chat`
-and preferably `q4_k_m`) is discovered deterministically; an explicit path in
-`LLM_MODEL_PATH` or `LLM_MODEL_PATH_<PROFILE>` always wins. URLs are rejected.
+Source: the official `Qwen/Qwen2.5-3B-Instruct-GGUF` repository for `small`;
+`medium` and `large` use bartowski's single-file Q4_K_M conversions of the same
+Apache-2.0 Qwen2.5-Instruct weights because the official 7B/14B repos ship split
+shards, which the loader does not support yet. A file with a different but
+recognizable name (contains the profile size, `instruct`/`chat` and preferably
+`q4_k_m`) is discovered deterministically; an explicit path in `LLM_MODEL_PATH`
+or `LLM_MODEL_PATH_<PROFILE>` always wins. URLs are rejected.
 
 Verify a file without loading it:
 
@@ -22,13 +25,16 @@ python manage.py llm_status --json
 python manage.py llm_status --profile medium
 ```
 
-The check validates existence, size and the `GGUF` magic header. Checksums are
-recorded in `models/checksums.sha256` by `scripts/download_models.sh` (M11);
-verify a manually copied file with:
+The check validates existence, size and the `GGUF` magic header. Pinned URLs,
+sizes and SHA-256 values live in `scripts/models.lock`;
+`scripts/download_models.sh` verifies them after every download, and
+`scripts/download_models.sh --verify-only` re-checks an existing tree.
 
-```bash
-sha256sum models/llm/*.gguf
-```
+## Tesseract data (`models/tessdata/`)
+
+`scripts/download_models.sh --tessdata` installs `fas`, `ara`, `eng` and `osd`
+from `tessdata_best`. When the directory is present, `scripts/run.sh` exports it
+as `TESSDATA_PREFIX`; the Tesseract binary itself is a system dependency.
 
 ## Embeddings / reranker (`models/`)
 

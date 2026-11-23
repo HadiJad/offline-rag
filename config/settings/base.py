@@ -83,6 +83,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # WhiteNoise serves collected static files directly from gunicorn, so the
+    # local deployment needs no second HTTP server or CDN.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "apps.ui.middleware.RuntimePreferencesMiddleware",
@@ -167,6 +170,13 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = UPLOAD_DIR
+
+# WhiteNoise: the collected STATIC_ROOT is authoritative under gunicorn.  Keep
+# the browser cache short so `collectstatic` on every run.sh start is visible;
+# ETag/Last-Modified still make revalidation cheap.  In DEBUG, also serve files
+# from the static finders so a manual `runserver` needs no collectstatic.
+WHITENOISE_MAX_AGE = env_int("WHITENOISE_MAX_AGE", 0)
+WHITENOISE_USE_FINDERS = DEBUG
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = env_int("FILE_UPLOAD_MAX_MEMORY_SIZE", 2 * 1024 * 1024)
 DATA_UPLOAD_MAX_MEMORY_SIZE = env_int("DATA_UPLOAD_MAX_MEMORY_SIZE", 512 * 1024 * 1024)

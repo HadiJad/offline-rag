@@ -27,13 +27,14 @@ APP_PORT=8001 python manage.py runserver 127.0.0.1:8001
 tesseract --list-langs   # باید fas, ara, eng داشته باشد
 ```
 
-بستهٔ `tesseract-ocr-ara` را نصب کنید یا `ara.traineddata` را از
-`tessdata_best` در پوشهٔ tessdata سیستم قرار دهید. اسکریپت کامل: گام ۱۱.
+بستهٔ `tesseract-ocr-ara` را نصب کنید یا `scripts/download_models.sh --tessdata`
+را اجرا کنید تا `ara.traineddata` در `models/tessdata` قرار گیرد؛ `run.sh` آن
+پوشه را به‌عنوان `TESSDATA_PREFIX` صادر می‌کند.
 
 ## مدل‌ها پیدا نمی‌شوند
 
 مدل‌ها عمداً در مخزن قرار نمی‌گیرند. روی ماشین متصل
-`scripts/download_models.sh` را اجرا کنید (گام ۱۱) یا پوشهٔ `models/` آماده را
+`scripts/download_models.sh` را اجرا کنید یا پوشهٔ `models/` آماده را
 کپی کنید. در زمان اجرا برنامه هرگز مدل دانلود نمی‌کند.
 
 ## اجرای production شروع نمی‌شود

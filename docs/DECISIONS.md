@@ -5,6 +5,72 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
+## D-018 — Lifecycle scripts: one supervisor, gunicorn + WhiteNoise, pinned manifest and an air-gapped bundle
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+Milestone 11 turns the tested application into something a user can install,
+start, stop and copy to an air-gapped machine without guessing. The scripts are
+the only supported way to run the full stack.
+
+Choices:
+
+1. **`run.sh` is the single owner of the process tree.** It resolves settings
+   and paths through the project's own `.env` loader, writes
+   `SUPERVISOR_PID_FILE`, starts the web server and the ingestion worker, records
+   `web.pid`/`worker.pid`, and traps `INT`/`TERM`/`HUP`. Cleanup walks each
+   child's descendants (TERM, then KILL after a grace period), removes the PID
+   files and reports the last log lines when a child dies unexpectedly. The M10
+   Exit endpoint therefore has exactly one PID to signal and never hunts
+   processes itself. A `flock` plus stale-PID detection prevents two
+   supervisors; `stop.sh` checks that the PID still looks like `run.sh` before
+   signalling and treats zombies as stopped (a zombie still answers `kill -0`).
+2. **gunicorn `gthread` with one worker, plus WhiteNoise.** llama.cpp contexts
+   and the generation lock are process-local, and the ingestion queue is designed
+   for one worker; threads provide request concurrency without duplicating the
+   model. More than one gunicorn process is accepted with a warning. WhiteNoise
+   serves the collected `staticfiles/` tree from the same process, so there is no
+   nginx/CDN dependency and no second service to supervise. `collectstatic` runs
+   on each start (skippable) and caching is short by default so a changed asset
+   is visible immediately.
+3. **Ground truth is a pinned manifest, not a model downloader inside the app.**
+   `scripts/models.lock` records kind, destination, byte size, SHA-256 and a
+   commit-pinned URL for every GGUF, bge-m3/reranker shard and tessdata file.
+   `download_models.sh` downloads to a `.part` file, verifies size and hash, and
+   only then renames; valid files are skipped, `--verify-only` never downloads,
+   and selection flags make a single-profile install possible. The application
+   still never downloads anything.
+4. **Official Qwen 7B/14B repositories are split GGUF shards; the loader does
+   not support shard sets.** The manifest therefore uses the official 3B
+   single-file Q4_K_M and bartowski's single-file Q4_K_M conversions of 7B/14B
+   under the canonical project filenames. This keeps one-file profile resolution
+   and validation (D-015) intact; shard support is a separate future change.
+5. **The offline bundle is a directory plus a generated installer.** On the
+   target platform the build copies the source (minus git/venv/data/models), runs
+   `pip download` for the base/ML/dev files and `pip wheel` for
+   `llama-cpp-python`, verifies and copies `models/` (including tessdata),
+   writes `install.sh`, `README-OFFLINE.md` and `SHA256SUMS`, then optionally
+   archives everything. `install.sh` calls the idempotent `setup.sh` with
+   `--offline-wheels`, so online and offline installs share one code path. The
+   target still provides the Tesseract **binary**; only its data is bundled.
+6. **`.env.example` defaults to the `prod` profile.** `setup.sh` generates a
+   random secret, so a copied `.env` starts safely with `DEBUG=False`; the `dev`
+   profile stays available for autoreload work and is selected explicitly. This
+   removes the old "dev settings under a production server" trap.
+7. **Scripts are tested by running them.** `tests/unit/test_scripts.py` checks
+   bash syntax/executable bits/help, manifest pinning, checksum accept/reject,
+   dry-run output, and starts a real supervisor with sleep children to prove
+   `stop.sh` removes both children and all PID files. Lifecycle helpers are kept
+   bash-3.2-compatible (no associative arrays, no `wait -n`), with zombie-aware
+   liveness and `sha256sum`/`shasum`/`openssl` fallbacks.
+
+**Rejected:** a second web server or reverse proxy for static files; starting
+one process per model; downloading models at application start; checksum-less
+"latest" URLs; shard-set support in this milestone; and stopping only the
+supervisor PID while leaving gunicorn workers or the queue worker orphaned.
+
+---
+
 ## D-017 — Web UI: server-rendered templates, validated settings overlay, POST SSE and a supervisor Exit contract
 
 **Date:** 2026-11-23 · **Status:** accepted

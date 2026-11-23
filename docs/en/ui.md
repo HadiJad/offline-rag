@@ -123,10 +123,10 @@ addresses. It reads `SUPERVISOR_PID_FILE`, refuses its own PID and stale PIDs,
 then sends `SIGTERM` to the supervisor after `EXIT_SIGNAL_DELAY_SECONDS` so the
 response can flush. Success redirects to `/stopped/` (or returns `202` JSON).
 
-`run.sh` (Milestone 11) is responsible for writing its own PID and trapping
-`SIGTERM` to stop the web server, ingestion worker, LLM process and children.
+`scripts/run.sh` writes its own PID to `SUPERVISOR_PID_FILE` and traps
+`SIGTERM` to stop the web server, ingestion worker, LLM context and children.
 The UI does not signal individual children. `EXIT_ALLOWED_REMOTE_ADDRS`
-defaults to `127.0.0.1,::1`.
+defaults to `127.0.0.1,::1`. See [run.md](run.md).
 
 ## Accessibility and security
 

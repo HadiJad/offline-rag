@@ -103,7 +103,7 @@ LLM_MODEL_PATH_<PROFILE>   (مثلاً LLM_MODEL_PATH_MEDIUM)
 تکه‌تکه (shard) هنوز پشتیبانی نمی‌شود.
 
 نام‌های استاندارد در `models/README.md` آمده‌اند؛ پوشهٔ `models/` در git نیست.
-`scripts/download_models.sh` (گام ۱۱) آن‌ها را با checksum می‌آورد. برای کپی
+`scripts/download_models.sh` آن‌ها را با checksum می‌آورد. برای کپی
 دستی در محیط ایزوله، `python manage.py llm_status` هدر/حجم را بررسی می‌کند.
 
 ## چرخهٔ عمر و کش

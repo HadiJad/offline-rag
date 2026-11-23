@@ -18,6 +18,7 @@ EXTRACTION_STORE_DIR = INDEX_DIR / "extracted"
 RETRIEVAL_FAISS_INDEX_PATH = INDEX_DIR / "faiss" / "chunks.faiss"
 RUNTIME_SETTINGS_FILE = DATA_DIR / "runtime_settings.json"
 SUPERVISOR_PID_FILE = DATA_DIR / "run" / "supervisor.pid"
+STATIC_ROOT = _TEST_ROOT / "staticfiles"
 for _directory in (
     DATA_DIR,
     UPLOAD_DIR,
@@ -27,6 +28,7 @@ for _directory in (
     EXTRACTION_STORE_DIR,
     RETRIEVAL_FAISS_INDEX_PATH.parent,
     SUPERVISOR_PID_FILE.parent,
+    STATIC_ROOT,
 ):
     _directory.mkdir(parents=True, exist_ok=True)
 
