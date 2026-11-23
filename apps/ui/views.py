@@ -4,6 +4,8 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from apps.llm.registry import public_llm_status
+
 
 @require_GET
 def home(request):
@@ -14,7 +16,7 @@ def home(request):
 
 @require_GET
 def health(request):
-    """Liveness endpoint used by scripts and the UI smoke test."""
+    """Liveness + local model readiness; never loads the model."""
 
     return JsonResponse(
         {
@@ -22,5 +24,6 @@ def health(request):
             "offline": True,
             "service": "offline-rag",
             "version": "0.1.0",
+            "llm": public_llm_status(),
         }
     )

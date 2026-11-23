@@ -36,7 +36,8 @@ flowchart LR
 
 - One Django process bound to `127.0.0.1` (default port 8000).
 - One supervised worker process for ingestion (SQLite-backed queue).
-- LLM runs in-process or as an app-managed subprocess using llama.cpp.
+- LLM runs in-process through `llama-cpp-python` with a local GGUF; streaming,
+  cancellation, profile resolution and context accounting live in `apps.llm`.
 - All state is local: `data/` (SQLite, uploads, indexes, OCR cache), `models/`
   (GGUF and Hugging Face model directories), `logs/`.
 

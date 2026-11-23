@@ -22,12 +22,13 @@ local models, OCR binaries or generated fixtures.
 
 ## Current status
 
-Full suite: **303 tests pass** (Python 3.10 venv), lint clean. Coverage now
-includes every M1–M7 area: normalization/detection/tokenization/variants,
+Full suite: **336 tests pass** (Python 3.10 venv), lint clean. Coverage now
+includes every M1–M8 area: normalization/detection/tokenization/variants,
 documents and dedup, extraction/OCR, chunking/question grouping, the durable job
-queue, and hybrid retrieval (FAISS/FTS5/RRF/reranking, scope filters, refusal,
-context expansion, index cleanup on delete/replace/re-chunk). Details per
-milestone are in [`../PROGRESS.md`](../PROGRESS.md).
+queue, hybrid retrieval (FAISS/FTS5/RRF/reranking, scope filters, refusal,
+context expansion, index cleanup on delete/replace/re-chunk) and the local LLM
+(profiles, streaming, cancellation, context accounting, status/health/CLI).
+Details per milestone are in [`../PROGRESS.md`](../PROGRESS.md).
 
 ## Retrieval tests
 
@@ -39,6 +40,19 @@ These use the explicit `hash` embedding backend and `heuristic` reranker so the
 full hybrid path runs without downloading models. The production local backends
 are import-guarded; tests also assert that `auto` never silently selects the
 hash backend. Real-model quality is measured by the M12 evaluation harness.
+
+## LLM tests
+
+```bash
+.venv/bin/python -m pytest tests/unit/test_llm_*.py -q
+```
+
+An injected fake runtime receives the same keyword arguments as the real
+`llama_cpp.Llama`, so model path, context, threads, GPU layers, ChatML/plain
+prompts, streaming, temperature 0, stop sequences, cancellation, context
+overflow, tokenizer accounting and failure wrapping are tested without a model
+or the compiled runtime. Profile/URL/GGUF-header, registry cache, `/health/` and
+`manage.py llm_status` behaviour are covered too.
 
 ## Offline test
 

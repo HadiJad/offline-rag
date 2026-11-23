@@ -1,0 +1,10 @@
+# llama.cpp runtime (primary local LLM backend).
+#
+# Optional for the web app, ingestion and retrieval tests (they never import
+# llama_cpp), but required to generate answers.  The wheel/source build needs a
+# C++ toolchain on Linux/macOS; the offline bundle must include a built wheel
+# for the target Python/architecture (see scripts/build_offline_bundle.sh, M11).
+#
+# CPU-only works. For CUDA, set CMAKE_ARGS="-DGGML_CUDA=on" (or the Metal
+# default on Apple Silicon) and LLM_GPU_LAYERS>0 at runtime.
+llama-cpp-python==0.3.37

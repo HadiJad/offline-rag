@@ -17,12 +17,22 @@ environment wins). Defaults are safe for a local single-user install.
 | `MODELS_DIR` | `./models` | Local model files (gitignored) |
 | `LOG_DIR` | `./logs` | Rotating log files |
 | `LLM_PROFILE` | `small` | `small`, `medium`, `large` |
-| `LLM_BACKEND` | `llama_cpp` | `LLMBackend` implementation |
-| `LLM_MODEL_PATH` | empty | Explicit GGUF path; empty = profile default |
+| `LLM_BACKEND` | `llama_cpp` | `LLMBackend` implementation (`disabled` accepted) |
+| `LLM_MODEL_DIR` | `./models/llm` | Directory searched for profile GGUF files |
+| `LLM_MODEL_PATH` | empty | Global local GGUF path; empty = profile default |
+| `LLM_MODEL_PATH_SMALL` / `_MEDIUM` / `_LARGE` | empty | Per-profile local GGUF override |
 | `LLM_CONTEXT_SIZE` | `4096` | Context window tokens |
 | `LLM_THREADS` | half of CPUs | CPU threads |
 | `LLM_TEMPERATURE` | `0.0` | Generation temperature (grounding) |
+| `LLM_TOP_P` | `0.95` | Nucleus sampling |
+| `LLM_REPEAT_PENALTY` | `1.05` | Repetition penalty |
+| `LLM_MAX_TOKENS` | `768` | Default answer token budget |
+| `LLM_SEED` | `-1` | Deterministic seed; -1 = runtime default |
 | `LLM_GPU_LAYERS` | `0` | Layers offloaded to GPU; 0 = CPU |
+| `LLM_BATCH_SIZE` | `512` | llama.cpp prompt batch size |
+| `LLM_CHAT_FORMAT` | `auto` | `auto` (GGUF template), `chatml`, `plain` |
+| `LLM_STOP_SEQUENCES` | `<|im_end|>` | Comma-separated stop strings |
+| `LLM_VERBOSE` | `0` | llama.cpp native logging |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | Local embedding model directory |
 | `RERANKER_MODEL_PATH` | `./models/bge-reranker-v2-m3` | Local reranker directory |
 | `RETRIEVAL_EMBEDDING_BACKEND` | `auto` | `auto`, `local`, `hash` (dev/tests) or `disabled`; `auto` never hashes |

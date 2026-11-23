@@ -5,6 +5,58 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
+## D-015 — In-process llama.cpp with Qwen2.5 GGUF profiles
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+Milestone 8 implements the primary LLM backend as an in-process
+`llama-cpp-python` runtime over a local GGUF file. The QA layer depends on a
+backend-neutral `LLMBackend` (`generate` streaming, options, cancellation,
+context accounting, close); no Ollama and no model HTTP server are used.
+
+Choices:
+
+1. **In-process, not a subprocess.** A single local user does not benefit from a
+   separate server; in-process removes lifecycle/PID/socket complexity and keeps
+   the air-gapped install smaller. Generation is serialized because a llama.cpp
+   context is not thread-safe. `scripts/run.sh` already supervises the web
+   process; nothing extra must be stopped.
+2. **Profiles are configuration.** `small`/`medium`/`large` map to
+   Qwen2.5-3B/7B/14B-Instruct Q4_K_M GGUF at `models/llm/`, with global and
+   per-profile path overrides plus deterministic discovery. Qwen2.5-Instruct has
+   official GGUFs, Apache-2.0 licensing, strong fa/ar/en behaviour for its size
+   and a reliable ChatML template. M12 benchmarks quality/throughput and may
+   change defaults; no code is tied to the model.
+3. **CPU by default, GPU by layer count.** `LLM_GPU_LAYERS=0` is CPU-only; a
+   CUDA/Metal build of llama-cpp-python can offload layers without app changes.
+4. **Temperature 0 and explicit limits.** Grounded answering requires near-zero
+   sampling. `GenerationOptions` validates temperature, top-p, repetition
+   penalty and output budget. If prompt + answer exceeds the context, the
+   backend raises `LLMContextOverflowError`; it never silently truncates
+   evidence. M9 owns evidence/history trimming.
+5. **Cancellation is cooperative.** A thread-safe `CancellationToken` is checked
+   between deltas, allowing the UI stop button to end generation while preserving
+   partial text.
+6. **Readiness never loads the model.** `llm_status()`/`/health/` check the
+   runtime package and validate file size + GGUF magic only. `manage.py
+   llm_status [--json]` exposes the same check to scripts.
+7. **No silent fallback.** A missing runtime/model is an explicit
+   `LLMUnavailableError`; the document pipeline and lexical retrieval still work.
+   There is no hidden smaller model or heuristic answer generator.
+
+**Dependencies:** `llama-cpp-python==0.3.37` is in `requirements-llm.txt` (MIT)
+because it requires a C++ build and is not needed for ingestion/retrieval tests.
+`requirements-ml.txt` holds the optional sentence-transformers/torch stack
+(Apache-2.0/BSD-3-Clause). Model weights: Qwen2.5 Apache-2.0.
+
+**Rejected:** Ollama (explicitly forbidden); a separate llama.cpp server
+(unneeded process/socket lifecycle for one user); defaulting to the 7B/14B model
+on low-RAM machines (3.8 GB host); using the GGUF chat template blindly without a
+`chatml`/`plain` escape hatch (templates are sometimes missing); passing URLs to
+the runtime (offline guarantee).
+
+---
+
 ## D-014 — Hybrid retrieval: FTS5 + FAISS with chunk-id vectors, weighted RRF and conservative refusal
 
 **Date:** 2026-11-23 · **Status:** accepted
@@ -137,9 +189,9 @@ structure).
 
 ---
 
-## D-004 — Model profile choices (to be validated in M8/M12)
+## D-004 — Model profile choices (defaults confirmed in M8; benchmark in M12)
 
-**Date:** 2026-11-21 · **Status:** proposed
+**Date:** 2026-11-21 · **Status:** accepted for defaults
 
 | Role | Default | License | Rationale |
 |---|---|---|---|

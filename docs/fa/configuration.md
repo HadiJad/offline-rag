@@ -17,12 +17,22 @@
 | `MODELS_DIR` | `./models` | فایل‌های مدل محلی (خارج از گیت) |
 | `LOG_DIR` | `./logs` | فایل‌های گزارش چرخشی |
 | `LLM_PROFILE` | `small` | `small`، `medium`، `large` |
-| `LLM_BACKEND` | `llama_cpp` | پیاده‌سازی `LLMBackend` |
-| `LLM_MODEL_PATH` | خالی | مسیر صریح GGUF؛ خالی = پیش‌فرض پروفایل |
+| `LLM_BACKEND` | `llama_cpp` | پیاده‌سازی `LLMBackend` (`disabled` هم پذیرفته می‌شود) |
+| `LLM_MODEL_DIR` | `./models/llm` | پوشهٔ جست‌وجوی GGUF پروفایل |
+| `LLM_MODEL_PATH` | خالی | مسیر کلی GGUF محلی؛ خالی = پیش‌فرض پروفایل |
+| `LLM_MODEL_PATH_SMALL` / `_MEDIUM` / `_LARGE` | خالی | بازنویسی فایل محلی هر پروفایل |
 | `LLM_CONTEXT_SIZE` | `4096` | پنجرهٔ زمینه بر حسب توکن |
 | `LLM_THREADS` | نصف هسته‌ها | تعداد رشته‌های CPU |
 | `LLM_TEMPERATURE` | `0.0` | دمای تولید (مستندمحوری) |
+| `LLM_TOP_P` | `0.95` | نمونه‌گیری هسته‌ای |
+| `LLM_REPEAT_PENALTY` | `1.05` | جریمهٔ تکرار |
+| `LLM_MAX_TOKENS` | `768` | بودجهٔ پیش‌فرض توکن پاسخ |
+| `LLM_SEED` | `-1` | بذر قطعی؛ ‎-1 = پیش‌فرض runtime |
 | `LLM_GPU_LAYERS` | `0` | لایه‌های روی GPU؛ صفر = CPU |
+| `LLM_BATCH_SIZE` | `512` | اندازهٔ دستهٔ پرامپت llama.cpp |
+| `LLM_CHAT_FORMAT` | `auto` | `auto` (قالب GGUF)، `chatml`، `plain` |
+| `LLM_STOP_SEQUENCES` | `<|im_end|>` | دنباله‌های توقف جداشده با کاما |
+| `LLM_VERBOSE` | `0` | گزارش بومی llama.cpp |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | پوشهٔ مدل امبدینگ محلی |
 | `RERANKER_MODEL_PATH` | `./models/bge-reranker-v2-m3` | پوشهٔ رتبه‌بند محلی |
 | `RETRIEVAL_EMBEDDING_BACKEND` | `auto` | `auto`، `local`، `hash` (توسعه/آزمون) یا `disabled`؛ `auto` هرگز hash نمی‌شود |

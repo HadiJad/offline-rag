@@ -27,6 +27,7 @@ db.sqlite3-*
 # Local models and large assets
 models/*
 !models/.gitkeep
+!models/README.md
 wheels/
 offline_bundle/
 *.gguf

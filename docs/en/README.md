@@ -11,6 +11,7 @@ in sync with `docs/fa/` and with the code.
 - [Chunking](chunking.md) — parent/child chunks, overlap, exam-question integrity
 - [Background jobs](jobs.md) — durable queue, worker, progress, retries, recovery
 - [Retrieval and reranking](retrieval.md) — FTS5, FAISS, RRF, confidence, context
+- [Local LLM](llm.md) — GGUF profiles, streaming, cancellation, readiness
 - [Installation](installation.md) — online setup and air-gapped bundle
 - [Configuration](configuration.md) — every environment variable
 - [Persian/Arabic NLP](nlp.md) — normalization rules and rationale
@@ -22,6 +23,6 @@ Additional chapters (data model, ingestion pipeline, prompts, exam handling,
 
 ## Status
 
-Milestones 1–7 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
-chunking, background jobs, hybrid retrieval) are complete. See
+Milestones 1–8 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
+chunking, background jobs, hybrid retrieval, local LLM) are complete. See
 [`../PROGRESS.md`](../PROGRESS.md) for the authoritative ledger.

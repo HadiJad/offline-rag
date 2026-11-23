@@ -16,6 +16,8 @@ cd offline-rag
 python3.10 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
+# Required to generate answers (builds llama.cpp; CPU by default):
+pip install -r requirements-llm.txt
 # Optional but recommended for dense retrieval/reranking (large download: torch):
 pip install -r requirements-ml.txt
 cp .env.example .env
@@ -24,11 +26,13 @@ python manage.py runserver 127.0.0.1:8000
 ```
 
 Without `requirements-ml.txt` (or without the local model directories) the app
-runs in an explicit lexical-only retrieval mode. The complete `scripts/setup.sh`
+runs in an explicit lexical-only retrieval mode. Without
+`requirements-llm.txt` or a GGUF file, ingestion/retrieval still work and
+`/health/` reports why generation is unavailable. The complete `scripts/setup.sh`
 and `scripts/download_models.sh` arrive in Milestone 11; until then the Django
 app, ingestion and lexical retrieval are runnable. `requirements.txt` includes
-`faiss-cpu`; the ML runtime is isolated in `requirements-ml.txt` because it is
-large and optional.
+`faiss-cpu`; the ML and LLM runtimes are isolated because they are large/compiled
+and optional for ingestion tests.
 
 ## Air-gapped install
 

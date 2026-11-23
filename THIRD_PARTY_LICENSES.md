@@ -18,10 +18,12 @@ when building an offline bundle. It is updated as components are integrated.
 | FAISS (`faiss-cpu`) | current | MIT | Vector index |
 | BAAI/bge-m3 | model weights | MIT | Embeddings |
 | BAAI/bge-reranker-v2-m3 | model weights | Apache-2.0 | Reranker |
-| Qwen2.5-7B-Instruct GGUF | Q4_K_M | Apache-2.0 | Default LLM profile |
+| sentence-transformers | 6.3.x | Apache-2.0 | Optional embedding/reranker runtime |
+| PyTorch | current CPU wheel | BSD-3-Clause | Optional ML runtime |
+| Qwen2.5-3B/7B/14B-Instruct GGUF | Q4_K_M | Apache-2.0 | Default LLM profiles |
+| llama-cpp-python | 0.3.x | MIT | LLM backend (bundles llama.cpp, MIT) |
 | Vazirmatn font | latest | OFL-1.1 | Persian UI font |
 | Noto Naskh Arabic | latest | OFL-1.1 | Arabic UI font |
-| llama-cpp-python | current | MIT | LLM backend |
 | HTMX (if used) | current | BSD-2-Clause | Vendored frontend |
 
 **PyMuPDF licensing note:** PyMuPDF is AGPL-3.0. For an MIT project, either

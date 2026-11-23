@@ -6,7 +6,7 @@ TXT and image files; the system extracts text (including OCR), normalizes
 Persian/Arabic/English text, chunks and indexes it, and answers questions with
 citations to the original passages.
 
-> **Status:** Milestone 1 complete (project skeleton). See
+> **Status:** Milestones 1–8 complete (skeleton through local LLM backend). See
 > [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live ledger.
 
 ## Principles
@@ -25,13 +25,18 @@ citations to the original passages.
 python3.10 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
+pip install -r requirements-llm.txt   # local GGUF generation
+pip install -r requirements-ml.txt    # optional dense retrieval/reranking
 cp .env.example .env
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8000
+python manage.py llm_status           # verify a local model, if installed
 ```
 
-Open <http://127.0.0.1:8000/>. The full setup/run/stop scripts and model
-download instructions are delivered in Milestone 11.
+Open <http://127.0.0.1:8000/>. Without model files the app still ingests and
+retrieves lexically and `/health/` explains what is missing. The full
+setup/run/stop scripts and model download instructions are delivered in
+Milestone 11.
 
 ## Documentation
 
