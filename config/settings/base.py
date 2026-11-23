@@ -241,6 +241,13 @@ EXTRACTION_STORE_DIR = Path(
 ).expanduser()
 EXTRACTION_STORE_DIR.mkdir(parents=True, exist_ok=True)
 
+# Background ingestion jobs (DB-backed queue; no Redis)
+JOB_MAX_ATTEMPTS = env_int("JOB_MAX_ATTEMPTS", 3)
+JOB_RETRY_BACKOFF_SECONDS = env_int("JOB_RETRY_BACKOFF_SECONDS", 30)
+JOB_RETRY_BACKOFF_MAX_SECONDS = env_int("JOB_RETRY_BACKOFF_MAX_SECONDS", 600)
+JOB_STALE_SECONDS = env_int("JOB_STALE_SECONDS", 1800)
+JOB_POLL_INTERVAL = env_float("JOB_POLL_INTERVAL", 1.0)
+
 # ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------

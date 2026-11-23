@@ -9,6 +9,7 @@ in sync with `docs/fa/` and with the code.
 - [Documents and uploads](documents.md) — identity, dedup, sniffing, atomic replace
 - [Extraction and OCR](extraction.md) — formats, quality scoring, reversal repair, OCR
 - [Chunking](chunking.md) — parent/child chunks, overlap, exam-question integrity
+- [Background jobs](jobs.md) — durable queue, worker, progress, retries, recovery
 - [Installation](installation.md) — online setup and air-gapped bundle
 - [Configuration](configuration.md) — every environment variable
 - [Persian/Arabic NLP](nlp.md) — normalization rules and rationale
@@ -21,6 +22,6 @@ milestone that implements them.
 
 ## Status
 
-Milestones 1–5 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
-chunking) are complete. See [`../PROGRESS.md`](../PROGRESS.md) for the
-authoritative ledger.
+Milestones 1–6 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
+chunking, background jobs) are complete. See [`../PROGRESS.md`](../PROGRESS.md)
+for the authoritative ledger.

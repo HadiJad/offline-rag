@@ -1,7 +1,7 @@
 # Progress Ledger
 
 **Project:** Offline Multilingual (Persian / Arabic / English) Document-Grounded QA
-**Status:** Active development — Milestone 5 complete; Milestone 6 (jobs/progress) next
+**Status:** Active development — Milestone 6 complete; Milestone 7 (retrieval) next
 **Last updated:** 2026-11-23 (session 2)
 **Repository root:** `/home/itman/offline-rag` (fresh repository; the pre-existing
 FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
@@ -15,7 +15,7 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 | M3 | Document models, upload, dedup/overwrite | **DONE** | `apps/documents/models.py`, `services.py`, `signals.py`, `admin.py`, `migrations/0001_initial.py`, `tests/unit/test_documents_*.py`, `docs/en/documents.md`, `docs/fa/documents.md` | `.venv/bin/python -m pytest -q` → **209 passed**; ruff clean; tests cover content sniffing, traversal/Unicode names, identical/replace/duplicate/rename, delete and zero orphans | `Document` + `DocumentChunk`; SHA-256 + normalized filename identity |
 | M4 | Extraction (all formats) + OCR + quality scorer | **DONE** | `apps/ingestion/{types,quality,ocr,cache,store,pipeline}.py`, `extractors/`, `tests/unit/test_ingestion_*.py`, `docs/en/extraction.md`, `docs/fa/extraction.md` | `.venv/bin/python -m pytest -q` → **249 passed** (40 ingestion tests); ruff clean; pages: PDF native/text-dict/table/embedded-image OCR, DOCX/PPTX/XLSX/CSV/HTML/MD/TXT/EPUB/images; reversal repair + quality scorer; content-addressed OCR/extraction caches; per-document report | Arabic `ara.traineddata` absent locally → engine reports `ocr_missing_languages` and tests skip safely; `scripts/setup.sh` must install it |
 | M5 | Chunking + question-aware chunks | **DONE** | `apps/ingestion/chunking.py`, `tests/unit/test_ingestion_chunking.py`, `docs/en/chunking.md`, `docs/fa/chunking.md` | `.venv/bin/python -m pytest tests/unit/test_ingestion_chunking.py -q` → **15 passed**; full suite below; tests cover fa/ar/en sentence splitting, ZWNJ/harakat preservation, token caps + overlap, heading section paths, table row integrity, MCQ/true-false/fill-blank grouping (Persian digits, inline options, answer keys), numbered-list protection, parent/child links, persistence idempotence and cascade delete | Parent/child chunks; question chunks may exceed `CHUNK_MAX_TOKENS` up to `CHUNK_QUESTION_MAX_TOKENS` by design; progress 30% (no OCR) / 55% (OCR) after chunking |
-| M6 | Background jobs + progress bar | TODO | — | — | |
+| M6 | Background jobs + progress bar | **DONE** | `apps/ingestion/models.py` (`IngestionJob`), `jobs.py`, `progress.py`, `management/commands/run_worker.py`, `migrations/0001_initial.py`, `tests/unit/test_ingestion_jobs.py`, `docs/en/jobs.md`, `docs/fa/jobs.md` | `.venv/bin/python -m pytest tests/unit/test_ingestion_jobs.py -q` → **11 passed**; full suite below; tests cover weight sums/monotonicity, enqueue idempotence, transactional claim, extraction+chunking success to 65%, automatic retry→permanent failure, user retry reset, stale recovery/exhaustion, worker loop, management command and ETA | Custom ORM queue (D-013); single worker recommended; progress stays 65% until M7 adds embed/index; worker recovers stale jobs at startup |
 | M7 | Embeddings + FAISS + FTS5 + hybrid retrieval + reranker | TODO | — | — | |
 | M8 | LLM backend (llama.cpp) + model management | TODO | — | — | |
 | M9 | Grounded QA + verification + exam handling + direct-model mode | TODO | — | — | |
@@ -45,19 +45,26 @@ Tesseract OCR with preprocessing/confidence/caching, and per-document extraction
 reports. Milestone 5 adds structure-aware chunking with sentence segmentation,
 token caps, overlap, table-row integrity, parent/child section chunks and
 exam-question grouping (MCQ/true-false/fill-blank with fa/ar/en option labels and
-answer keys), persisted atomically into `DocumentChunk`. The full suite passes
-and lint is clean.
+answer keys), persisted atomically into `DocumentChunk`. Milestone 6 adds a
+durable ORM-backed `IngestionJob` queue, transactional claiming, a supervised
+worker command, crash recovery, exponential retry, weighted monotonic progress
+with ETA, bilingual stage labels and JSON job payloads. The full suite passes and
+lint is clean.
 
 ## NEXT ACTION
 
-Implement Milestone 6: a DB-backed, restart-safe background job queue and live
-progress. Choose Huey+SQLite or django-q2 ORM (record the choice in
-DECISIONS.md), add ingestion job models, a supervised worker command, weighted
-stage progress (upload 5 / extraction 20 / OCR 30 / cleaning 5 / chunking 5 /
-embedding 25 / indexing 10) with ETA, retry/failure states, and SSE/polling
-endpoints' backend half. Wire extraction + chunking into one resumable job,
-add tests for enqueue/claim/retry/restart and progress monotonicity, update the
-ledger/docs, and commit.
+Implement Milestone 7: embeddings + dense/lexical hybrid retrieval. Add an
+offline embedding backend for local BAAI/bge-m3 (lazy-loaded, mockable, no
+network), FAISS `IndexIDMap` persistence with id-based removal, SQLite FTS5
+tables over normalized words/stems/3–5-grams with BM25, document-scope filters,
+RRF fusion, local bge-reranker-v2-m3 reranking with a deterministic fallback,
+neighbor/parent context expansion under a token budget, and evidence
+sufficiency scoring. Wire embedding (90%) and indexing (100%) into the M6 job so
+a document becomes READY only after FAISS+FTS are complete; make document
+delete/replace remove FTS rows and FAISS ids atomically. Add tests for
+index/update/delete cleanliness, retrieval parity across ي/ی, ك/ک, harakat,
+digit and ZWNJ variants, scope filtering and not-found scores; update
+DECISIONS/docs/ledger and commit.
 
 ## Known issues / deviations
 

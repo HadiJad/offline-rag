@@ -55,6 +55,11 @@
 | `EXTRACTION_LANGUAGE_MIN_CHARS` | `12` | حداقل متن برای تشخیص زبان |
 | `EXTRACTION_MAX_REPORT_PAGES` | `500` | جزئیات صفحهٔ ذخیره‌شده در گزارش |
 | `EXTRACTION_STORE_DIR` | `data/indexes/extracted` | پوشهٔ حافظهٔ نهان استخراج |
+| `JOB_MAX_ATTEMPTS` | `3` | تلاش‌ها پیش از شکست دائمی کار استخراج |
+| `JOB_RETRY_BACKOFF_SECONDS` | `30` | پایهٔ عقب‌نشینی تلاش دوباره |
+| `JOB_RETRY_BACKOFF_MAX_SECONDS` | `600` | سقف عقب‌نشینی |
+| `JOB_STALE_SECONDS` | `1800` | سن ضربان پیش از بازیابی خرابی |
+| `JOB_POLL_INTERVAL` | `1.0` | فاصلهٔ polling بیکاری کارگر |
 | `LOG_LEVEL` | `INFO` | سطح گزارش ریشه |
 | `APP_LOG_LEVEL` | `INFO` | سطح گزارش برنامه |
 

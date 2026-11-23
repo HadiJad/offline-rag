@@ -5,6 +5,33 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
+## D-013 — Custom ORM job queue instead of Huey/django-q2
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+Milestone 6 needs a durable queue with no Redis, restart recovery, retries and
+live progress on a single-user SQLite install. A small `IngestionJob` model with
+transactional claiming, heartbeats, exponential backoff and stale-job recovery
+is implemented in `apps/ingestion/jobs.py`.
+
+**Rationale:** no extra dependency or broker configuration in the air-gapped
+bundle; the queue is inspectable through the same ORM as the rest of the app;
+job semantics (one active job per document, stage weights, ETA, bilingual
+labels) are first-class and fully testable. The workload is serial, so a
+broker's concurrency features are unused.
+
+**Trade-offs:** no multi-process fan-out out of the box (one worker is
+recommended; claiming is still safe for two); heartbeats are written at stage
+boundaries, so a very long OCR job needs a stale threshold above its runtime
+(default 30 minutes). A background heartbeat can be added later without changing
+the model.
+
+**Rejected:** Huey+SQLite (extra dependency, its scheduler/storage semantics add
+surface area for little benefit); django-q2 ORM broker (heavier, less control
+over progress/ETA fields); Celery (needs Redis/RabbitMQ, explicitly forbidden).
+
+---
+
 ## D-001 — Start a new Django repository; do not modify the FastAPI prototype
 
 **Date:** 2026-11-21 · **Status:** accepted

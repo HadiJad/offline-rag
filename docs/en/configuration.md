@@ -55,6 +55,11 @@ environment wins). Defaults are safe for a local single-user install.
 | `EXTRACTION_LANGUAGE_MIN_CHARS` | `12` | Minimum text for language detection |
 | `EXTRACTION_MAX_REPORT_PAGES` | `500` | Page details stored in the report |
 | `EXTRACTION_STORE_DIR` | `data/indexes/extracted` | Extraction cache directory |
+| `JOB_MAX_ATTEMPTS` | `3` | Attempts before an ingestion job fails permanently |
+| `JOB_RETRY_BACKOFF_SECONDS` | `30` | Base retry backoff |
+| `JOB_RETRY_BACKOFF_MAX_SECONDS` | `600` | Retry backoff cap |
+| `JOB_STALE_SECONDS` | `1800` | Heartbeat age before crash recovery |
+| `JOB_POLL_INTERVAL` | `1.0` | Worker idle polling interval |
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `APP_LOG_LEVEL` | `INFO` | Application logger level |
 
