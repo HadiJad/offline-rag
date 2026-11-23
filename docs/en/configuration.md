@@ -33,6 +33,22 @@ environment wins). Defaults are safe for a local single-user install.
 | `OCR_LANGUAGES` | `fas+ara+eng` | Tesseract language string |
 | `OCR_DPI` | `300` | Rasterization DPI for scanned pages |
 | `OCR_MIN_CONFIDENCE` | `55` | Below this, flag low-confidence OCR |
+| `OCR_ENABLED` | `1` | Master OCR switch |
+| `OCR_EMBEDDED_IMAGES` | `1` | OCR images inside PDF/DOCX/PPTX |
+| `OCR_MIN_IMAGE_WIDTH` / `OCR_MIN_IMAGE_HEIGHT` / `OCR_MIN_IMAGE_BYTES` | `80` / `40` / `1024` | Skip tiny embedded images |
+| `OCR_PAGE_PSM` / `OCR_IMAGE_PSM` | `3` / `6` | Tesseract page-segmentation modes |
+| `OCR_AUTO_ROTATE` | `1` | Use OSD orientation detection |
+| `OCR_BINARIZE` | `0` | Adaptive binarization (off by default) |
+| `OCR_MAX_IMAGE_PIXELS` | `40000000` | Decompression-bomb guard |
+| `PDF_TEXT_QUALITY_THRESHOLD` | `0.55` | OCR fallback below this text-layer score |
+| `PDF_REPAIR_REVERSAL` | `1` | Try reversal repair before OCR |
+| `PDF_OCR_FALLBACK` | `1` | OCR damaged/empty PDF pages |
+| `PDF_MAX_PAGES` | `0` | Page limit (0 = all) |
+| `TABLE_ROWS_PER_BLOCK` | `40` | Rows per table block |
+| `EXTRACTION_REPAIR_PERSIAN_SPACING` | `0` | Off by default (can damage valid text) |
+| `EXTRACTION_LANGUAGE_MIN_CHARS` | `12` | Minimum text for language detection |
+| `EXTRACTION_MAX_REPORT_PAGES` | `500` | Page details stored in the report |
+| `EXTRACTION_STORE_DIR` | `data/indexes/extracted` | Extraction cache directory |
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `APP_LOG_LEVEL` | `INFO` | Application logger level |
 

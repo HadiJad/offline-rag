@@ -14,7 +14,8 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 MEDIA_ROOT = UPLOAD_DIR
 INDEX_DIR = DATA_DIR / "indexes"
 OCR_CACHE_DIR = DATA_DIR / "ocr_cache"
-for _directory in (DATA_DIR, UPLOAD_DIR, MEDIA_ROOT, INDEX_DIR, OCR_CACHE_DIR):
+EXTRACTION_STORE_DIR = INDEX_DIR / "extracted"
+for _directory in (DATA_DIR, UPLOAD_DIR, MEDIA_ROOT, INDEX_DIR, OCR_CACHE_DIR, EXTRACTION_STORE_DIR):
     _directory.mkdir(parents=True, exist_ok=True)
 
 DATABASES = {

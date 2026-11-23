@@ -233,10 +233,16 @@ def _sniff_zip(path: Path) -> DetectedFileType | None:
     return None
 
 
-def sniff_file(path: str | Path) -> DetectedFileType:
-    """Detect the real file family from bytes, not from the extension."""
+def sniff_file(path: str | Path, *, filename: str | None = None) -> DetectedFileType:
+    """Detect the real file family from bytes, not from the extension.
+
+    ``filename`` is an optional original-name hint used only to distinguish
+    plain text from Markdown, which are byte-identical.  Binary formats are
+    always identified from their magic bytes/container structure.
+    """
 
     file_path = Path(path)
+    name_for_suffix = filename or str(file_path)
     head = _read_bytes(file_path, 64)
     if head.startswith(b"%PDF-"):
         return DetectedFileType("pdf", _MIME_BY_FAMILY["pdf"], "pdf")
@@ -267,7 +273,7 @@ def sniff_file(path: str | Path) -> DetectedFileType:
     if _looks_csv(text):
         return DetectedFileType("csv", _MIME_BY_FAMILY["csv"], "csv")
     # Markdown is still plain text; the subtype is only used by extraction.
-    if PurePosixPath(file_path).suffix.lower() in {".md", ".markdown"}:
+    if PurePosixPath(name_for_suffix).suffix.lower() in {".md", ".markdown"}:
         return DetectedFileType("markdown", _MIME_BY_FAMILY["markdown"], "md")
     return DetectedFileType("text", _MIME_BY_FAMILY["text"], "txt")
 
@@ -308,7 +314,7 @@ def validate_uploaded_file(
     *,
     declared_content_type: str = "",
 ) -> ValidatedUpload:
-    detected = sniff_file(temp.path)
+    detected = sniff_file(temp.path, filename=original_name)
     allowed = set(getattr(settings, "ALLOWED_UPLOAD_MIME_TYPES", ()))
     if allowed and detected.mime not in allowed:
         raise UnsupportedFileTypeError(f"File type {detected.mime!r} is not allowed")

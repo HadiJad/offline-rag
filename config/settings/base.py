@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from config.env import env_bool, env_int, env_list, env_str, load_env
+from config.env import env_bool, env_float, env_int, env_list, env_str, load_env
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -208,6 +208,32 @@ CHUNK_OVERLAP_RATIO = env_str("CHUNK_OVERLAP_RATIO", "0.12")
 OCR_LANGUAGES = env_str("OCR_LANGUAGES", "fas+ara+eng")
 OCR_DPI = env_int("OCR_DPI", 300)
 OCR_MIN_CONFIDENCE = env_int("OCR_MIN_CONFIDENCE", 55)
+OCR_ENABLED = env_bool("OCR_ENABLED", True)
+OCR_EMBEDDED_IMAGES = env_bool("OCR_EMBEDDED_IMAGES", True)
+OCR_MIN_IMAGE_WIDTH = env_int("OCR_MIN_IMAGE_WIDTH", 80)
+OCR_MIN_IMAGE_HEIGHT = env_int("OCR_MIN_IMAGE_HEIGHT", 40)
+OCR_MIN_IMAGE_BYTES = env_int("OCR_MIN_IMAGE_BYTES", 1024)
+OCR_PAGE_PSM = env_int("OCR_PAGE_PSM", 3)
+OCR_IMAGE_PSM = env_int("OCR_IMAGE_PSM", 6)
+OCR_AUTO_ROTATE = env_bool("OCR_AUTO_ROTATE", True)
+OCR_BINARIZE = env_bool("OCR_BINARIZE", False)
+OCR_MAX_IMAGE_PIXELS = env_int("OCR_MAX_IMAGE_PIXELS", 40_000_000)
+
+# Extraction quality / structure
+PDF_TEXT_QUALITY_THRESHOLD = env_float("PDF_TEXT_QUALITY_THRESHOLD", 0.55)
+PDF_REPAIR_REVERSAL = env_bool("PDF_REPAIR_REVERSAL", True)
+PDF_OCR_FALLBACK = env_bool("PDF_OCR_FALLBACK", True)
+PDF_MAX_PAGES = env_int("PDF_MAX_PAGES", 0)
+TABLE_ROWS_PER_BLOCK = env_int("TABLE_ROWS_PER_BLOCK", 40)
+EXTRACTION_REPAIR_PERSIAN_SPACING = env_bool(
+    "EXTRACTION_REPAIR_PERSIAN_SPACING", False
+)
+EXTRACTION_LANGUAGE_MIN_CHARS = env_int("EXTRACTION_LANGUAGE_MIN_CHARS", 12)
+EXTRACTION_MAX_REPORT_PAGES = env_int("EXTRACTION_MAX_REPORT_PAGES", 500)
+EXTRACTION_STORE_DIR = Path(
+    env_str("EXTRACTION_STORE_DIR", str(INDEX_DIR / "extracted"))
+).expanduser()
+EXTRACTION_STORE_DIR.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------------------
 # Logging

@@ -33,6 +33,22 @@
 | `OCR_LANGUAGES` | `fas+ara+eng` | رشتهٔ زبان Tesseract |
 | `OCR_DPI` | `300` | DPI رستر کردن صفحات اسکن‌شده |
 | `OCR_MIN_CONFIDENCE` | `55` | پایین‌تر از این مقدار، OCR کم‌اطمینان علامت می‌خورد |
+| `OCR_ENABLED` | `1` | کلید اصلی OCR |
+| `OCR_EMBEDDED_IMAGES` | `1` | OCR تصاویر داخل PDF/DOCX/PPTX |
+| `OCR_MIN_IMAGE_WIDTH` / `OCR_MIN_IMAGE_HEIGHT` / `OCR_MIN_IMAGE_BYTES` | `80` / `40` / `1024` | رد کردن تصاویر جاسازی‌شدهٔ ریز |
+| `OCR_PAGE_PSM` / `OCR_IMAGE_PSM` | `3` / `6` | حالت‌های قطعه‌بندی صفحهٔ Tesseract |
+| `OCR_AUTO_ROTATE` | `1` | تشخیص جهت با OSD |
+| `OCR_BINARIZE` | `0` | دودویی‌سازی تطبیقی (پیش‌فرض خاموش) |
+| `OCR_MAX_IMAGE_PIXELS` | `40000000` | محافظ بمب فشرده‌سازی |
+| `PDF_TEXT_QUALITY_THRESHOLD` | `0.55` | OCR جایگزین زیر این امتیاز لایهٔ متن |
+| `PDF_REPAIR_REVERSAL` | `1` | تلاش ترمیم معکوس‌شدگی پیش از OCR |
+| `PDF_OCR_FALLBACK` | `1` | OCR صفحه‌های خراب/خالی PDF |
+| `PDF_MAX_PAGES` | `0` | محدودیت صفحه (۰ = همه) |
+| `TABLE_ROWS_PER_BLOCK` | `40` | سطر در هر بلوک جدول |
+| `EXTRACTION_REPAIR_PERSIAN_SPACING` | `0` | پیش‌فرض خاموش (می‌تواند متن معتبر را خراب کند) |
+| `EXTRACTION_LANGUAGE_MIN_CHARS` | `12` | حداقل متن برای تشخیص زبان |
+| `EXTRACTION_MAX_REPORT_PAGES` | `500` | جزئیات صفحهٔ ذخیره‌شده در گزارش |
+| `EXTRACTION_STORE_DIR` | `data/indexes/extracted` | پوشهٔ حافظهٔ نهان استخراج |
 | `LOG_LEVEL` | `INFO` | سطح گزارش ریشه |
 | `APP_LOG_LEVEL` | `INFO` | سطح گزارش برنامه |
 
