@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static ui_tags %}
+
+{% block title %}{% t 'settings.title' %} · {% t 'app.name' %}{% endblock %}
+
+{% block main_class %}container settings-container{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% t 'settings.title' %}</h1>
+    <p class="lead">{% t 'settings.lead' %}</p>
+  </div>
+  <span class="badge {% if llm.available %}badge-good{% else %}badge-warn{% endif %}">
+    {% t 'settings.llm_status' %}:
+    {% if llm.available %}{% t 'settings.llm_ready' %}{% else %}{% t 'settings.llm_unavailable' %}{% endif %}
+  </span>
+</div>
+
+{% if errors %}
+  <div class="notice notice-bad" role="alert">
+    <strong>{% t 'errors.generic' %}</strong>
+    <ul>
+      {% for key, message in errors.items %}
+        <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<form method="post" action="{% url 'ui:settings_save' %}" class="settings-form" id="settings-form">
+  {% csrf_token %}
+  {% for group in groups %}
+    <section class="panel settings-group" aria-labelledby="settings-{{ group.key }}-title">
+      <div class="panel-head">
+        <h2 id="settings-{{ group.key }}-title">{% t 'settings.groups.'|add:group.key %}</h2>
+      </div>
+      <div class="settings-fields">
+        {% for item in group.items %}
+          <div class="field{% if errors|get_item:item.key %} field-invalid{% endif %}">
+            <div class="field-label">
+              <label for="setting-{{ item.key }}">{% t item.label %}</label>
+              {% if item.overridden %}<span class="badge badge-info">{% t 'settings.overridden' %}</span>{% endif %}
+            </div>
+            {% if item.kind == 'bool' %}
+              <input
+                type="checkbox"
+                id="setting-{{ item.key }}"
+                name="{{ item.key }}"
+                value="1"
+                {% if item.is_true %}checked{% endif %}
+                aria-describedby="help-{{ item.key }}"
+              >
+            {% elif item.kind == 'choice' %}
+              <select id="setting-{{ item.key }}" name="{{ item.key }}" aria-describedby="help-{{ item.key }}">
+                {% for choice in item.choices %}
+                  <option value="{{ choice }}"{% if choice == item.value %} selected{% endif %}>{{ choice }}</option>
+                {% endfor %}
+              </select>
+            {% elif item.kind == 'int' or item.kind == 'float' %}
+              <input
+                type="number"
+                id="setting-{{ item.key }}"
+                name="{{ item.key }}"
+                value="{{ item.value }}"
+                {% if item.minimum is not None %}min="{{ item.minimum }}"{% endif %}
+                {% if item.maximum is not None %}max="{{ item.maximum }}"{% endif %}
+                {% if item.step is not None %}step="{{ item.step }}"{% endif %}
+                required
+                dir="ltr"
+                aria-describedby="help-{{ item.key }}"
+              >
+            {% else %}
+              <input
+                type="text"
+                id="setting-{{ item.key }}"
+                name="{{ item.key }}"
+                value="{{ item.value }}"
+                dir="ltr"
+                required
+                aria-describedby="help-{{ item.key }}"
+              >
+            {% endif %}
+            <p class="field-help" id="help-{{ item.key }}">{% t item.help %}</p>
+            <p class="field-meta">
+              <span>{% t 'settings.default' %}:
+                {% if item.kind == 'bool' %}
+                  {% if item.default %}{% t 'common.on' %}{% else %}{% t 'common.off' %}{% endif %}
+                {% else %}
+                  {{ item.default|default_if_none:'—' }}
+                {% endif %}
+              </span>
+              <span>{% t 'settings.current' %}:
+                {% if item.kind == 'bool' %}
+                  {% if item.is_true %}{% t 'common.on' %}{% else %}{% t 'common.off' %}{% endif %}
+                {% else %}
+                  {{ item.value }}
+                {% endif %}
+              </span>
+            </p>
+            {% if errors|get_item:item.key %}
+              <p class="field-error">{% t 'common.error' %}: {{ errors|get_item:item.key }}</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+
+  <p class="muted small">{% t 'settings.restart_hint' %}</p>
+  <p class="muted small">{% t 'settings.danger_note' %}</p>
+
+  <div class="settings-actions">
+    <button class="button button-primary" type="submit">{% t 'settings.save' %}</button>
+  </div>
+</form>
+
+<form method="post" action="{% url 'ui:settings_reset' %}" class="reset-form" data-confirm="{% t 'settings.reset_confirm' %}">
+  {% csrf_token %}
+  <button class="button button-danger" type="submit">{% t 'settings.reset_all' %}</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/settings.js' %}" defer></script>
+{% endblock %}

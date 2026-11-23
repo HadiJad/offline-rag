@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+
+{% block title %}{{ error_title }} · {% t 'app.name' %}{% endblock %}
+
+{% block main_class %}container narrow-container{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>{{ error_title }}</h1>
+  <p class="lead">{{ error_message }}</p>
+  <p class="muted">{{ error_help }}</p>
+  <p class="muted small" dir="ltr">{{ error_code }}</p>
+  <a class="button button-primary" href="{% url 'ui:home' %}">{% t 'common.back' %}</a>
+</section>
+{% endblock %}

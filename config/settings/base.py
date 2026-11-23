@@ -39,8 +39,22 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 INDEX_DIR = DATA_DIR / "indexes"
 OCR_CACHE_DIR = DATA_DIR / "ocr_cache"
 LOG_DIR = Path(env_str("LOG_DIR", str(BASE_DIR / "logs"))).expanduser()
+RUNTIME_SETTINGS_FILE = Path(
+    env_str("RUNTIME_SETTINGS_FILE", str(DATA_DIR / "runtime_settings.json"))
+).expanduser()
+SUPERVISOR_PID_FILE = Path(
+    env_str("SUPERVISOR_PID_FILE", str(DATA_DIR / "run" / "supervisor.pid"))
+).expanduser()
 
-for _directory in (DATA_DIR, MODELS_DIR, UPLOAD_DIR, INDEX_DIR, OCR_CACHE_DIR, LOG_DIR):
+for _directory in (
+    DATA_DIR,
+    MODELS_DIR,
+    UPLOAD_DIR,
+    INDEX_DIR,
+    OCR_CACHE_DIR,
+    LOG_DIR,
+    SUPERVISOR_PID_FILE.parent,
+):
     _directory.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------------------
@@ -71,6 +85,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    "apps.ui.middleware.RuntimePreferencesMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -92,6 +107,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.i18n",
+                "apps.ui.context_processors.ui_context",
             ],
         },
     }
@@ -183,6 +199,13 @@ ALLOWED_UPLOAD_MIME_TYPES = env_list(
 OFFLINE_MODE = True
 HOST = env_str("APP_HOST", "127.0.0.1")
 PORT = env_int("APP_PORT", 8000)
+
+# The UI Exit button only signals the run.sh supervisor (M11).  The endpoint is
+# POST + CSRF protected and additionally accepts loopback clients only.
+EXIT_SIGNAL_DELAY_SECONDS = env_float("EXIT_SIGNAL_DELAY_SECONDS", 0.35)
+EXIT_ALLOWED_REMOTE_ADDRS = env_list(
+    "EXIT_ALLOWED_REMOTE_ADDRS", ("127.0.0.1", "::1")
+)
 
 LLM_PROFILE = env_str("LLM_PROFILE", "small")
 LLM_BACKEND = env_str("LLM_BACKEND", "llama_cpp")

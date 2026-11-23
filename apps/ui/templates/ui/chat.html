@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load static ui_tags %}
+
+{% block title %}{% t 'chat.title' %} · {% t 'app.name' %}{% endblock %}
+
+{% block main_class %}container container-wide{% endblock %}
+
+{% block content %}
+<div
+  id="chat-app"
+  class="chat-app"
+  data-stream-url="{% url 'ui:api_chat_stream' %}"
+  data-stop-url="{% url 'ui:api_chat_stop' %}"
+  data-conversations-url="{% url 'ui:api_conversations' %}"
+  data-delete-url-template="{% url 'ui:api_conversation_delete' conversation_id=0 %}"
+  data-documents-url="{% url 'ui:api_documents' %}"
+  data-documents-page="{% url 'ui:documents' %}"
+  data-conversation-id="{{ conversation.pk|default:'' }}"
+  data-chat-url-template="{% url 'ui:chat_conversation' conversation_id=0 %}"
+  data-chat-page="{% url 'ui:chat' %}"
+>
+  <aside class="panel conversations-panel" aria-labelledby="conversations-title">
+    <div class="panel-head">
+      <h2 id="conversations-title">{% t 'chat.conversations' %}</h2>
+      <a class="button button-small" href="{% url 'ui:chat' %}">{% t 'chat.new' %}</a>
+    </div>
+    <ul class="conversation-list" id="conversation-list">
+      {% for item in conversations %}
+        <li class="conversation-item{% if conversation and item.pk == conversation.pk %} current{% endif %}" data-conversation-id="{{ item.pk }}">
+          <a href="{% url 'ui:chat_conversation' conversation_id=item.pk %}" dir="auto">
+            {% if item.title %}{{ item.title }}{% else %}{% t 'chat.new' %}{% endif %}
+          </a>
+          <button
+            class="icon-button icon-button-small"
+            type="button"
+            data-delete-conversation="{{ item.pk }}"
+            aria-label="{% t 'common.delete' %}"
+            title="{% t 'common.delete' %}"
+          >✕</button>
+        </li>
+      {% empty %}
+        <li class="muted small" id="conversations-empty">{% t 'chat.no_conversations' %}</li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  <section class="chat-main" aria-labelledby="chat-heading">
+    <div class="chat-head">
+      <div>
+        <h1 id="chat-heading">{% t 'chat.title' %}</h1>
+        <p class="scope-indicator" id="scope-indicator" aria-live="polite">{% t 'chat.scope_indicator_loading' %}</p>
+      </div>
+      <a class="text-link" href="{% url 'ui:documents' %}">{% t 'docs.scope_title' %}</a>
+    </div>
+
+    <div class="messages" id="messages">
+      {% for turn in turns %}
+        {% include "ui/_turn.html" with turn=turn %}
+      {% empty %}
+        <div class="empty-state chat-empty" id="chat-empty">
+          <h2>{% t 'chat.empty_title' %}</h2>
+          <p class="muted">{% t 'chat.empty_text' %}</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <p class="notice notice-warn" id="direct-mode-notice" hidden>{% t 'chat.scope_indicator_none' %}</p>
+
+    <form class="composer" id="chat-form" autocomplete="off">
+      <label class="visually-hidden" for="question-input">{% t 'chat.placeholder' %}</label>
+      <textarea
+        id="question-input"
+        name="question"
+        rows="2"
+        maxlength="20000"
+        placeholder="{% t 'chat.placeholder' %}"
+        dir="auto"
+        required
+      ></textarea>
+      <div class="composer-actions">
+        <button class="button button-primary" type="submit" id="send-button">{% t 'chat.send' %}</button>
+        <button class="button button-danger" type="button" id="stop-button" hidden>{% t 'chat.stop' %}</button>
+      </div>
+    </form>
+    <p class="composer-status" id="composer-status" role="status" aria-live="polite"></p>
+  </section>
+</div>
+
+{{ initial_documents|json_script:"initial-documents" }}
+{{ llm|json_script:"llm-status" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/chat.js' %}" defer></script>
+{% endblock %}

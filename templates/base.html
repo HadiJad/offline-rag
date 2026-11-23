@@ -1,26 +1,116 @@
-{% load i18n %}<!doctype html>
-<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="{% if LANGUAGE_CODE == 'fa' %}rtl{% else %}ltr{% endif %}">
+{% load static ui_tags %}<!doctype html>
+<html lang="{{ UI_LANG }}" dir="{{ UI_DIR }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Offline Document QA{% endblock %}</title>
-  <link rel="stylesheet" href="/static/css/app.css">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}{% t 'app.name' %}{% endblock %}</title>
+  <script>
+    (function () {
+      var key = "offline-rag-theme";
+      var saved = null;
+      try { saved = window.localStorage.getItem(key); } catch (error) { saved = null; }
+      var theme = saved === "light" || saved === "dark" ? saved : "auto";
+      var resolved = theme === "auto"
+        ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        : theme;
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.themePreference = theme;
+      document.documentElement.style.colorScheme = resolved;
+    }());
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="page-{{ request.resolver_match.url_name|default:'home' }}" data-source-url-template="{% url 'ui:api_document_chunk' document_id=0 chunk_id=0 %}">
+  <a class="skip-link" href="#main">{% t 'nav.skip' %}</a>
   <header class="site-header">
-    <a class="brand" href="{% url 'ui:home' %}">Offline Document QA</a>
-    <nav aria-label="Language">
-      <a href="/" hreflang="en" lang="en">English</a>
-      <a href="/" hreflang="fa" lang="fa" dir="rtl">فارسی</a>
+    <a class="brand" href="{% url 'ui:home' %}">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <span class="brand-text">
+        <strong>{% t 'app.name' %}</strong>
+        <small>{% t 'app.tagline' %}</small>
+      </span>
+    </a>
+    <nav class="primary-nav" aria-label="{% t 'app.name' %}">
+      <a href="{% url 'ui:chat' %}"{% if request.resolver_match.url_name == 'chat' or request.resolver_match.url_name == 'chat_conversation' %} aria-current="page"{% endif %}>{% t 'nav.chat' %}</a>
+      <a href="{% url 'ui:documents' %}"{% if request.resolver_match.url_name == 'documents' %} aria-current="page"{% endif %}>{% t 'nav.documents' %}</a>
+      <a href="{% url 'ui:settings' %}"{% if request.resolver_match.url_name == 'settings' %} aria-current="page"{% endif %}>{% t 'nav.settings' %}</a>
     </nav>
+    <div class="header-actions">
+      <form class="language-form" method="post" action="{% url 'ui:set_language' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label class="visually-hidden" for="language-select">{% t 'lang.switch' %}</label>
+        <select id="language-select" name="language" data-auto-submit>
+          {% for language in UI_LANGUAGES %}
+            <option value="{{ language.code }}"{% if language.code == UI_LANG %} selected{% endif %}>{{ language.name }}</option>
+          {% endfor %}
+        </select>
+        <noscript><button class="button button-small" type="submit">{% t 'lang.switch' %}</button></noscript>
+      </form>
+      <button class="icon-button" type="button" id="theme-toggle" data-theme-toggle title="{% t 'theme.aria' %}" aria-label="{% t 'theme.aria' %}">
+        <span data-theme-icon aria-hidden="true">◐</span>
+        <span class="visually-hidden" data-theme-label>{% t 'theme.auto' %}</span>
+      </button>
+      <form class="exit-form" method="post" action="{% url 'ui:exit' %}" data-confirm="{% t 'exit.confirm' %}">
+        {% csrf_token %}
+        <button class="button button-danger button-small" type="submit" title="{% t 'exit.local_only' %}">
+          {% t 'nav.exit' %}
+        </button>
+      </form>
+    </div>
   </header>
-  <main class="container">
+
+  {% if messages %}
+    <div class="messages" role="status">
+      {% for message in messages %}
+        <div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main" class="{% block main_class %}container{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+
   <footer class="site-footer">
-    <span>Runs fully offline · 100% local</span>
+    <span>{% t 'footer.offline' %}</span>
+    <span class="footer-dot" aria-hidden="true">·</span>
+    <span>{% t 'footer.privacy' %}</span>
   </footer>
+
+  <dialog class="dialog source-dialog" id="source-dialog" aria-labelledby="source-dialog-title">
+    <div class="dialog-head">
+      <h2 id="source-dialog-title">{% t 'source.title' %}</h2>
+      <button class="icon-button" type="button" data-dialog-close aria-label="{% t 'common.close' %}">✕</button>
+    </div>
+    <div class="dialog-body" id="source-dialog-body">
+      <p class="muted">{% t 'source.loading' %}</p>
+    </div>
+    <div class="dialog-actions">
+      <button class="button" type="button" data-dialog-close>{% t 'common.close' %}</button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+    <div class="dialog-head">
+      <h2 id="confirm-dialog-title">{% t 'chat.confirmation_required' %}</h2>
+      <button class="icon-button" type="button" data-dialog-close aria-label="{% t 'common.close' %}">✕</button>
+    </div>
+    <div class="dialog-body" id="confirm-dialog-body"></div>
+    <div class="dialog-actions">
+      <button class="button" type="button" data-confirm-cancel>{% t 'common.cancel' %}</button>
+      <button class="button button-primary" type="button" data-confirm-ok>{% t 'common.yes' %}</button>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+  {{ UI_STRINGS|json_script:"ui-strings" }}
+  <script src="{% static 'js/common.js' %}" defer></script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -33,6 +33,7 @@ from apps.ingestion.progress import ProgressTracker, progress_for
 from apps.retrieval.embeddings import EmbeddingBackend
 from apps.retrieval.faiss_store import FaissChunkStore
 from apps.retrieval.indexing import IndexingResult, index_document
+from config.runtime_preferences import apply_runtime_preferences
 
 logger = logging.getLogger(__name__)
 
@@ -299,6 +300,10 @@ def execute_job(
 ) -> IngestionJob:
     """Run extraction, chunking, embedding and indexing for a claimed job."""
 
+    # The worker is a separate process from the web UI; read the validated
+    # settings-page overlay at job start so OCR/chunking/retrieval changes apply
+    # without a restart.
+    apply_runtime_preferences()
     document = job.document
     tracker = ProgressTracker(job)
     try:

@@ -6,9 +6,9 @@ TXT and image files; the system extracts text (including OCR), normalizes
 Persian/Arabic/English text, chunks and indexes it, and answers questions with
 citations to the original passages.
 
-> **Status:** Milestones 1–9 complete (skeleton through grounded QA, verification
-> and exam handling). See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live
-> ledger.
+> **Status:** Milestones 1–10 complete (skeleton through grounded QA, verification,
+> exam handling and the bilingual web UI). See
+> [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live ledger.
 
 ## Principles
 
@@ -31,10 +31,12 @@ pip install -r requirements-ml.txt    # optional dense retrieval/reranking
 cp .env.example .env
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8000
+python manage.py run_worker           # second terminal: ingestion jobs
 python manage.py llm_status           # verify a local model, if installed
 ```
 
-Open <http://127.0.0.1:8000/>. Without model files the app still ingests and
+Open <http://127.0.0.1:8000/>. Uploads show live progress only while the
+ingestion worker is running. Without model files the app still ingests and
 retrieves lexically and `/health/` explains what is missing. The full
 setup/run/stop scripts and model download instructions are delivered in
 Milestone 11.

@@ -105,6 +105,11 @@ environment wins). Defaults are safe for a local single-user install.
 | `JOB_POLL_INTERVAL` | `1.0` | Worker idle polling interval |
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `APP_LOG_LEVEL` | `INFO` | Application logger level |
+| `APP_HOST` / `APP_PORT` | `127.0.0.1` / `8000` | Loopback UI bind address used by the run script |
+| `RUNTIME_SETTINGS_FILE` | `data/runtime_settings.json` | Validated settings-page overlay |
+| `SUPERVISOR_PID_FILE` | `data/run/supervisor.pid` | PID signalled by the Exit button |
+| `EXIT_SIGNAL_DELAY_SECONDS` | `0.35` | Delay before the supervisor receives `SIGTERM` |
+| `EXIT_ALLOWED_REMOTE_ADDRS` | `127.0.0.1,::1` | Loopback addresses allowed to call Exit |
 
 ## Offline flags (forced at import)
 

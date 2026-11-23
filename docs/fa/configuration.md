@@ -105,6 +105,11 @@
 | `JOB_POLL_INTERVAL` | `1.0` | فاصلهٔ polling بیکاری کارگر |
 | `LOG_LEVEL` | `INFO` | سطح گزارش ریشه |
 | `APP_LOG_LEVEL` | `INFO` | سطح گزارش برنامه |
+| `APP_HOST` / `APP_PORT` | `127.0.0.1` / `8000` | نشانی loopback رابط برای اسکریپت اجرا |
+| `RUNTIME_SETTINGS_FILE` | `data/runtime_settings.json` | لایهٔ تنظیمات اعتبارسنجی‌شدهٔ صفحهٔ تنظیمات |
+| `SUPERVISOR_PID_FILE` | `data/run/supervisor.pid` | PIDی که دکمهٔ خروج سیگنال می‌گیرد |
+| `EXIT_SIGNAL_DELAY_SECONDS` | `0.35` | تأخیر پیش از `SIGTERM` به ناظر |
+| `EXIT_ALLOWED_REMOTE_ADDRS` | `127.0.0.1,::1` | نشانی‌های loopback مجاز برای خروج |
 
 ## پرچم‌های آفلاین (اجباری هنگام import)
 

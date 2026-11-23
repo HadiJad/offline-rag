@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load static ui_tags %}
+
+{% block title %}{% t 'docs.title' %} · {% t 'app.name' %}{% endblock %}
+
+{% block main_class %}container container-wide{% endblock %}
+
+{% block content %}
+<div
+  id="documents-app"
+  class="documents-app"
+  data-list-url="{% url 'ui:api_documents' %}"
+  data-upload-url="{% url 'ui:api_document_upload' %}"
+  data-job-url-template="{% url 'ui:api_job' job_id=0 %}"
+  data-report-url-template="{% url 'ui:api_document_report' document_id=0 %}"
+  data-delete-url-template="{% url 'ui:api_document_delete' document_id=0 %}"
+  data-reindex-url-template="{% url 'ui:api_document_reindex' document_id=0 %}"
+  data-retry-url-template="{% url 'ui:api_document_retry' document_id=0 %}"
+  data-chat-url="{% url 'ui:chat' %}"
+>
+  <div class="page-head">
+    <div>
+      <h1>{% t 'docs.title' %}</h1>
+      <p class="lead">{% t 'docs.lead' %}</p>
+    </div>
+    <button class="button button-small" type="button" data-refresh-documents>{% t 'docs.refresh' %}</button>
+  </div>
+
+  <div class="documents-layout">
+    <aside class="panel scope-panel" aria-labelledby="scope-title">
+      <div class="panel-head">
+        <h2 id="scope-title">{% t 'docs.scope_title' %}</h2>
+        <span class="badge" id="scope-count">0</span>
+      </div>
+      <p class="muted small">{% t 'docs.scope_help' %}</p>
+      <div class="scope-modes" role="radiogroup" aria-label="{% t 'docs.scope_title' %}">
+        <label class="radio-row">
+          <input type="radio" name="scope-mode" value="all" checked>
+          <span>{% t 'docs.scope_all' %}</span>
+        </label>
+        <label class="radio-row">
+          <input type="radio" name="scope-mode" value="selected">
+          <span>{% t 'docs.scope_selected' %}</span>
+        </label>
+        <label class="radio-row">
+          <input type="radio" name="scope-mode" value="none">
+          <span>{% t 'docs.scope_none' %}</span>
+        </label>
+      </div>
+      <div class="scope-tools">
+        <button class="text-button" type="button" data-scope-check-all>{% t 'common.all' %}</button>
+        <button class="text-button" type="button" data-scope-check-none>{% t 'common.none' %}</button>
+      </div>
+      <div class="scope-documents" id="scope-documents">
+        <p class="muted small">{% t 'common.loading' %}</p>
+      </div>
+      <p class="scope-summary" id="scope-summary" aria-live="polite"></p>
+      <p class="muted small">{% t 'docs.ready_only_hint' %}</p>
+      <a class="button button-primary button-full" href="{% url 'ui:chat' %}" id="scope-chat-link">{% t 'docs.chat_with_selected' %}</a>
+    </aside>
+
+    <div class="documents-main">
+      <section class="panel upload-panel" aria-labelledby="upload-title">
+        <div class="panel-head">
+          <h2 id="upload-title">{% t 'docs.upload_title' %}</h2>
+          <span class="muted small">{% t 'docs.upload_types' %}</span>
+        </div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-describedby="upload-hint">
+          <input type="file" id="file-input" name="files" multiple hidden
+                 accept=".pdf,.docx,.pptx,.xlsx,.csv,.txt,.md,.html,.htm,.epub,.png,.jpg,.jpeg,.tif,.tiff,.webp,.bmp">
+          <span class="dropzone-icon" aria-hidden="true">⇪</span>
+          <p id="upload-hint">{% t 'docs.upload_hint' %}</p>
+          <button class="button" type="button" data-browse-files>{% t 'docs.upload_browse' %}</button>
+          <p class="muted small">{% t 'docs.upload_types' %}</p>
+        </div>
+        <p class="upload-status" id="upload-status" role="status" aria-live="polite"></p>
+        <ul class="upload-list" id="upload-list"></ul>
+      </section>
+
+      <section class="panel documents-list-panel" aria-labelledby="library-title">
+        <div class="panel-head">
+          <h2 id="library-title">{% t 'docs.list_title' %}</h2>
+          <span class="muted small" id="library-count" aria-live="polite"></span>
+        </div>
+        <p class="muted small" id="poll-status" hidden>{% t 'docs.polling' %}</p>
+        <div id="documents-list" class="documents-list">
+          <p class="muted">{% t 'common.loading' %}</p>
+        </div>
+        <div class="empty-state" id="documents-empty" hidden>
+          <h3>{% t 'docs.empty' %}</h3>
+          <p class="muted">{% t 'docs.empty_hint' %}</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<dialog class="dialog report-dialog" id="report-dialog" aria-labelledby="report-dialog-title">
+  <div class="dialog-head">
+    <h2 id="report-dialog-title">{% t 'docs.report_title' %}</h2>
+    <button class="icon-button" type="button" data-dialog-close aria-label="{% t 'common.close' %}">✕</button>
+  </div>
+  <div class="dialog-body" id="report-dialog-body"></div>
+  <div class="dialog-actions">
+    <button class="button" type="button" data-dialog-close>{% t 'common.close' %}</button>
+  </div>
+</dialog>
+
+{{ initial_documents|json_script:"initial-documents" }}
+{{ llm|json_script:"llm-status" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/documents.js' %}" defer></script>
+{% endblock %}

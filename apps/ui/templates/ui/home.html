@@ -1,20 +1,65 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}Offline Document QA{% endblock %}
+{% load ui_tags %}
+
+{% block title %}{% t 'home.title' %} · {% t 'app.name' %}{% endblock %}
+
 {% block content %}
 <section class="hero">
-  <h1>Offline Document QA</h1>
-  <p class="lead" lang="en" dir="ltr">
-    Ask cited questions about your own documents in Persian, Arabic and English.
-    Everything runs on this machine — no cloud, no telemetry.
-  </p>
-  <p class="lead" lang="fa" dir="rtl">
-    از میان اسناد خود به فارسی، عربی و انگلیسی پرسش کنید و پاسخ مستند دریافت کنید.
-    همه‌چیز روی همین رایانه اجرا می‌شود؛ بدون ابر و بدون ارسال داده.
-  </p>
-  <div class="status-card" role="status">
-    <strong>Milestone 1</strong>
-    <span>Project skeleton is running. Upload and chat arrive in later milestones.</span>
+  <p class="eyebrow">{% t 'app.tagline' %}</p>
+  <h1>{% t 'home.title' %}</h1>
+  <p class="lead" dir="auto">{% t 'home.lead' %}</p>
+  <div class="hero-actions">
+    <a class="button button-primary" href="{% url 'ui:chat' %}">{% t 'home.start_chat' %}</a>
+    <a class="button" href="{% url 'ui:documents' %}">{% t 'home.manage_documents' %}</a>
   </div>
+</section>
+
+<section class="status-card" aria-labelledby="local-status-title">
+  <div class="status-card-head">
+    <h2 id="local-status-title">{% t 'home.status_title' %}</h2>
+    <span class="badge {% if llm.available %}badge-good{% else %}badge-warn{% endif %}">
+      {% if llm.available %}{% t 'home.llm_ready' %}{% else %}{% t 'home.llm_unavailable' %}{% endif %}
+    </span>
+  </div>
+  <dl class="status-grid">
+    <div>
+      <dt>{% t 'settings.llm_status' %}</dt>
+      <dd>
+        {% if llm.available %}
+          {% if llm.model_name %}{{ llm.model_name }}{% else %}{% t 'common.unknown' %}{% endif %}
+        {% else %}
+          {% if llm.reason %}{{ llm.reason }}{% else %}{% t 'common.not_available' %}{% endif %}
+        {% endif %}
+      </dd>
+    </div>
+    <div>
+      <dt>{% t 'nav.documents' %}</dt>
+      <dd>{% t 'home.docs_ready' ready=document_ready total=document_total %}</dd>
+    </div>
+    <div>
+      <dt>{% t 'common.language' %}</dt>
+      <dd>{% t 'home.languages_title' %}</dd>
+    </div>
+  </dl>
+  <p class="muted small">{% t 'home.offline_text' %}</p>
+  <a class="text-link" href="{% url 'ui:settings' %}">{% t 'home.open_settings' %}</a>
+</section>
+
+<section class="feature-grid" aria-label="{% t 'home.title' %}">
+  <article class="feature-card">
+    <span class="feature-icon" aria-hidden="true">⌁</span>
+    <h2>{% t 'home.citations_title' %}</h2>
+    <p>{% t 'home.citations_text' %}</p>
+  </article>
+  <article class="feature-card">
+    <span class="feature-icon" aria-hidden="true">◍</span>
+    <h2>{% t 'home.languages_title' %}</h2>
+    <p>{% t 'home.languages_text' %}</p>
+  </article>
+  <article class="feature-card">
+    <span class="feature-icon" aria-hidden="true">⏻</span>
+    <h2>{% t 'home.offline_title' %}</h2>
+    <p>{% t 'home.offline_text' %}</p>
+  </article>
 </section>
 {% endblock %}

@@ -1,0 +1,80 @@
+{% load ui_tags %}
+<article class="turn turn-user" data-question="{{ turn.question }}">
+  <div class="turn-head">
+    <span class="turn-role">{% t 'chat.you' %}</span>
+  </div>
+  <div class="turn-text" dir="auto">{{ turn.question }}</div>
+</article>
+
+<article class="turn turn-assistant{% if turn.status == 'refused' %} turn-refused{% endif %}" data-turn-id="{{ turn.pk }}">
+  <div class="turn-head">
+    <span class="turn-role">{% t 'chat.assistant' %}</span>
+    {% if turn.mode == 'direct_model' %}
+      <span class="badge badge-warn">{% t 'chat.ungrounded' %}</span>
+    {% elif turn.mode == 'exam' %}
+      <span class="badge badge-info">{% t 'chat.exam' %}</span>
+    {% elif turn.grounded %}
+      <span class="badge badge-good">{% t 'chat.grounded' %}</span>
+    {% endif %}
+    {% if turn.status == 'answered' and turn.verified %}
+      <span class="badge badge-good">{% t 'chat.verified' %}</span>
+    {% elif turn.status == 'refused' %}
+      <span class="badge badge-warn">{% t 'chat.refused' %}</span>
+    {% elif turn.status == 'cancelled' %}
+      <span class="badge">{% t 'chat.cancelled' %}</span>
+    {% elif turn.status == 'confirmation_required' %}
+      <span class="badge badge-warn">{% t 'chat.confirmation_required' %}</span>
+    {% elif turn.status == 'error' %}
+      <span class="badge badge-bad">{% t 'chat.error' %}</span>
+    {% endif %}
+  </div>
+
+  {% if turn.answer %}
+    <div class="turn-text answer-text" dir="auto">{{ turn.answer }}</div>
+  {% endif %}
+
+  {% if turn.mode == 'direct_model' and turn.status == 'answered' %}
+    <p class="notice notice-warn">{% t 'chat.direct_ungrounded_notice' %}</p>
+  {% endif %}
+  {% if turn.mode == 'exam' and turn.status == 'answered' %}
+    <p class="notice">{% t 'chat.exam_notice' %}</p>
+  {% endif %}
+
+  {% if turn.sources %}
+    <div class="sources">
+      <h3>{% t 'chat.sources' %}</h3>
+      <ol class="source-list">
+        {% for source in turn.sources %}
+          <li>
+            <button
+              type="button"
+              class="source-link"
+              data-source-document="{{ source.document_id }}"
+              data-source-chunk="{{ source.chunk_id }}"
+              data-source-quote="{{ source.quote }}"
+            >
+              <span class="source-label">[{{ source.label|default:source.source_index }}]</span>
+              <span class="source-name">{{ source.filename }}</span>
+              {% if source.page_start %}
+                <span class="source-meta">{% t 'chat.source_page' page=source.page_start %}</span>
+              {% endif %}
+              {% if source.section_path %}
+                <span class="source-meta">{{ source.section_path }}</span>
+              {% endif %}
+            </button>
+            {% if source.quote %}
+              <blockquote dir="auto">{{ source.quote }}</blockquote>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  {% endif %}
+
+  {% if turn.status == 'answered' %}
+    <div class="turn-actions">
+      <button class="text-button" type="button" data-copy-answer>{% t 'chat.copy' %}</button>
+      <button class="text-button" type="button" data-regenerate data-question="{{ turn.question }}">{% t 'chat.regenerate' %}</button>
+    </div>
+  {% endif %}
+</article>

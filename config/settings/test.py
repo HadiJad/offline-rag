@@ -16,6 +16,8 @@ INDEX_DIR = DATA_DIR / "indexes"
 OCR_CACHE_DIR = DATA_DIR / "ocr_cache"
 EXTRACTION_STORE_DIR = INDEX_DIR / "extracted"
 RETRIEVAL_FAISS_INDEX_PATH = INDEX_DIR / "faiss" / "chunks.faiss"
+RUNTIME_SETTINGS_FILE = DATA_DIR / "runtime_settings.json"
+SUPERVISOR_PID_FILE = DATA_DIR / "run" / "supervisor.pid"
 for _directory in (
     DATA_DIR,
     UPLOAD_DIR,
@@ -24,6 +26,7 @@ for _directory in (
     OCR_CACHE_DIR,
     EXTRACTION_STORE_DIR,
     RETRIEVAL_FAISS_INDEX_PATH.parent,
+    SUPERVISOR_PID_FILE.parent,
 ):
     _directory.mkdir(parents=True, exist_ok=True)
 

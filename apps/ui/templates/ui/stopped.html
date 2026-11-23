@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+
+{% block title %}{% t 'exit.stopped_title' %} · {% t 'app.name' %}{% endblock %}
+
+{% block main_class %}container narrow-container{% endblock %}
+
+{% block content %}
+<section class="hero stopped-hero">
+  <span class="feature-icon" aria-hidden="true">⏻</span>
+  <h1>{% t 'exit.stopped_title' %}</h1>
+  <p class="lead">{% t 'exit.stopped_text' %}</p>
+  <p class="muted">{% t 'exit.stopped_hint' %}</p>
+  <button class="button" type="button" data-close-window>{% t 'exit.stopped_close' %}</button>
+</section>
+{% endblock %}

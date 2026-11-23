@@ -1,8 +1,8 @@
 # Progress Ledger
 
 **Project:** Offline Multilingual (Persian / Arabic / English) Document-Grounded QA
-**Status:** Active development — Milestone 9 complete; Milestone 10 (UI) next
-**Last updated:** 2026-11-23 (session 4)
+**Status:** Active development — Milestone 10 complete; Milestone 11 (scripts) next
+**Last updated:** 2026-11-23 (session 5)
 **Repository root:** `/home/itman/offline-rag` (fresh repository; the pre-existing
 FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 
@@ -19,7 +19,7 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 | M7 | Embeddings + FAISS + FTS5 + hybrid retrieval + reranker | **DONE** | `apps/retrieval/{embeddings,faiss_store,fts,indexing,search,rerank,signals}.py`, `migrations/0001_initial.py`, `apps/ingestion/{jobs,progress}.py`, `apps/documents/services.py`, `scripts`-free config, `tests/unit/{retrieval_helpers,test_retrieval_*}.py`, `docs/en/retrieval.md`, `docs/fa/retrieval.md` | `.venv/bin/python -m pytest -q` → **303 passed**; `.venv/bin/ruff check .` → clean; tests cover FAISS id/scope/remove/reload/mismatch/corruption, FTS5 rowid/n-gram/scope/delete, hybrid indexing to 100%/READY, query parity (ي/ی، ك/ک، harakat، digits، ZWNJ), scope None/tuple/empty, not-found refusal, parent context with exact quotes, delete/replace/re-chunk index cleanliness, unready/parent exclusion and failing-backend non-READY | `requirements.txt` now pins `faiss-cpu`; `requirements-ml.txt` isolates optional sentence-transformers/torch; local host has no ML runtime/model so real bge-m3/bge-reranker quality is deferred to M12 (tests use explicit hash/heuristic backends); decisions in D-014 |
 | M8 | LLM backend (llama.cpp) + model management | **DONE** | `apps/llm/{base,profiles,llama_cpp_backend,registry}.py`, `management/commands/llm_status.py`, `README.md`, `tests/unit/test_llm_{base,profiles,llamacpp,registry}.py`, `docs/en/llm.md`, `docs/fa/llm.md`, `models/README.md`, `requirements-llm.txt` | `.venv/bin/python -m pytest tests/unit/test_llm_*.py -q` → **33 passed**; full suite → **336 passed**; `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; tests cover message/options validation, ChatML/plain prompts, token estimates, profile canonical/override/discovery/URL rejection/bad GGUF, lazy backend kwargs, streaming, temperature/stop, cancellation, context overflow, exact tokenizer accounting, runtime-failure wrapping, cache reload, status/health/CLI and disabled/unsupported backends | In-process llama.cpp (no Ollama/subprocess, D-015); `llama-cpp-python` and models are not installed on this host, so real-weight generation remains unverified until M11/M12 (fake runtime receives the exact production kwargs); readiness never loads the model |
 | M9 | Grounded QA + verification + exam handling + direct-model mode | **DONE** | `apps/qa/{pipeline,context,verification,exams,conversation,prompts,models,admin}.py`, `apps/qa/prompts/*.txt`, `apps/qa/migrations/0001_initial.py`, `apps/qa/README.md`, `tests/unit/{qa_helpers,test_qa_*}.py`, `docs/en/qa.md`, `docs/fa/qa.md`; settings/`.env.example` QA block; `apps/llm/registry.py` shared generation options | `.venv/bin/python -m pytest tests/unit/test_qa_*.py -q` → **96 passed**; full suite → **432 passed**; `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; tests cover prompt safety/versions, context budgets/truncation/dedup, parser tolerance, every verification failure, fa/ar quote parity (harakat/yeh/kaf/digits/ZWNJ), all exam formats and multi-correct keys, options-inclusive matching, history rewriting, localized refusals, direct-mode confirmation payload, exam answers without generation, persistence, streaming events, cancellation, overflow and missing runtime | Evidence blocks labelled `[S#]`; strict quote-in-source gate with one regeneration; model-reported NOT_FOUND is a refusal; exam path uses stored keys and never calls the model; direct mode requires confirmation and is labelled ungrounded; session review also fixed mid-stream cancellation detection and simplified retrieval-refusal normalization |
-| M10 | UI (chat, documents, dark/light, bilingual, sources, Exit) | TODO | — | — | |
+| M10 | UI (chat, documents, dark/light, bilingual, sources, Exit) | **DONE** | `apps/ui/{views,urls,i18n,presentation,middleware,context_processors}.py`, `apps/ui/templatetags/ui_tags.py`, `config/runtime_preferences.py`, `templates/base.html`, `apps/ui/templates/ui/{home,documents,chat,settings,stopped,exit_error,_turn}.html`, `static/css/app.css`, `static/js/{common,theme,documents,chat,settings}.js`, `static/fonts/`, `tests/unit/test_ui_views.py`, `docs/en/ui.md`, `docs/fa/ui.md`, settings/`.env.example` UI block | `.venv/bin/python -m pytest tests/unit/test_ui_views.py -q` → **26 passed**; full suite → **458 passed**; `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; tests cover RTL/LTR cookie switching, no-flash script order and local fonts, embedded library/scope controls, existing turn/source rendering, upload→job→progress APIs, report and source quote highlighting, SSE result/refusal/confirmation events, generation 409/stop token, session-scoped conversation deletion, settings validation/persistence/reset, POST/CSRF/loopback Exit rejection, a real supervisor subprocess killing its child, and static-offline contracts | Server-rendered pages progressively enhanced by vanilla JS (D-017); shared fa/en dictionary instead of compiled gettext; scope shared through `localStorage`; SSE uses POST + `fetch` reader because `EventSource` cannot send CSRF; one generation per process with a cancellation registry; settings overlay is an atomic validated JSON allow-list applied by middleware and before jobs; Exit only signals the `run.sh` supervisor (full scripts M11); source panel renders the verified final result, not an unverified draft |
 | M11 | Scripts (setup/run/stop/offline bundle) | TODO | — | — | |
 | M12 | Evaluation harness + tuning | TODO | — | — | |
 | M13 | Full bilingual docs + GitHub polish | TODO | — | — | |
@@ -72,32 +72,31 @@ regeneration and withholding on failure, localized refusals, model-reported
 NOT_FOUND handling, exam question-bank answers from stored keys, bilingual
 direct-mode confirmation, bounded conversation memory with standalone follow-up
 rewriting, streaming events, cancellation, and `Conversation`/`QATurn`
-persistence. The full suite passes (432 tests) and lint is clean.
+persistence. Milestone 10 adds the bilingual web interface: a Persian/English
+dictionary with RTL/LTR switching, a no-flash light/dark/system theme, a
+responsive document library with drag-and-drop upload, live browser upload plus
+polled weighted ingestion progress, extraction reports and delete/retry/re-index
+actions, a localStorage-shared chat scope, POST/streamed SSE chat with stop,
+copy, regenerate, session-scoped history and a source dialog that highlights the
+verified quote, a bilingual direct-mode confirmation flow, an allow-listed
+settings overlay persisted atomically and applied by the web middleware and
+ingestion worker, and a CSRF-protected loopback-only Exit endpoint that signals
+the supervisor PID. The full suite passes (458 tests) and lint is clean.
 
 ## NEXT ACTION
 
-Implement Milestone 10: the Django UI in `apps/ui` (plus `templates/` and
-`static/`) wired to the existing services and M9 pipeline. Build:
-(1) bilingual fa/en interface with a language switcher, proper RTL/LTR,
-`dir="auto"` on user/model text, and vendored Vazirmatn + Noto Naskh Arabic
-fonts under their OFL licenses; (2) dark/light theme persisted in
-`localStorage`, defaulting to OS preference with a no-flash inline head script;
-(3) document list with status/language/pages/chunks/OCR/report, delete and
-re-index actions, scope checkboxes (single/multiple/all/none), and a local
-language-neutral parsing of the list; (4) upload with drag & drop and streaming
-save through `register_upload`, queued jobs, live 0–100% progress with stage
-labels and ETA via SSE or ~1 s polling, failure message and retry; (5) chat view
-using `QAPipeline.answer`/`stream_answer`: scope indicator, streaming with stop
-button, source panel where a citation opens the original passage/page with the
-quote highlighted, copy/regenerate, conversation history, and the bilingual
-direct-mode confirmation dialog using the `confirmation` payload; (6) settings
-page for LLM profile, retrieval thresholds, OCR/chunking options with safe
-defaults and reset; (7) CSRF-protected POST-only localhost Exit endpoint that
-signals the `run.sh` supervisor via its PID file, shows a Stopped page, and is
-covered by a test proving all child processes stop; plus UI smoke tests for
-RTL/LTR, theme no-flash, scope indicator, streaming, refusal and direct-mode
-labelling. Add bilingual UI docs and update PROGRESS/DECISIONS. Do not build the
-setup/run/stop scripts yet beyond the Exit signal contract (M11).
+Implement Milestone 11: lifecycle and offline-delivery scripts. Add idempotent
+`scripts/setup.sh` (venv, pinned requirements, Tesseract `fas`/`ara`/`eng`
+detection, directories, migrations), `scripts/download_models.sh` (the only
+online step: checksum-verified GGUF/bge/reranker/tessdata into `models/`),
+`scripts/build_offline_bundle.sh` (`pip download` wheels + models + tessdata +
+licenses), `scripts/run.sh` (preflight, migrate, write `SUPERVISOR_PID_FILE`,
+start web + ingestion worker + optional LLM warm-up, trap SIGTERM/SIGINT and stop
+all children, print the local URL), and `scripts/stop.sh` (read the PID file,
+signal the supervisor, verify children exit). Keep the M10 Exit contract:
+`run.sh` must own the PID file the UI signals and must stop the web server,
+worker, LLM process and any grandchildren. Add a `Makefile`, script tests where
+feasible, bilingual run/stop docs, then update PROGRESS/DECISIONS and commit.
 
 ## Known issues / deviations
 
@@ -126,6 +125,11 @@ setup/run/stop scripts yet beyond the Exit signal contract (M11).
   bilingual docs, the confirmation payload, options-inclusive exam matching,
   simplified refusal normalization and a mid-stream cancellation fix, then
   committed rather than recreating the work.
+- **Session 5 discrepancy:** the working tree already contained an uncommitted
+  M10 UI implementation (views, templates, static assets, runtime settings
+  overlay, UI tests) while the ledger still marked M10 TODO and `DECISIONS.md`
+  lacked D-017. It was reviewed, completed and verified rather than recreated;
+  D-017 and the M10 evidence row were added in this session.
 - `normalize_search` deliberately does **not** globally equate `می خواهم` with
   `میخواهم` (the standalone word `می` can mean “wine”). Query variants provide
   the equivalence; see D-010.
@@ -139,8 +143,13 @@ setup/run/stop scripts yet beyond the Exit signal contract (M11).
   in the uploaded document will produce an incorrect (but accurately cited)
   exam answer; only unrecognizable keys become `needs_review`.
 - `/health/` readiness remains backend-only and is not an answer-quality signal.
-  `QAPipeline.stream_answer` yields UI events, but the SSE/chunked HTTP transport
-  is M10 work; only one generation may run at a time per process.
+  `QAPipeline.stream_answer` is exposed through `POST /api/chat/stream/`; streams
+  are POST-based SSE parsed with `fetch`, because `EventSource` cannot carry a
+  JSON body or CSRF token.
+- Only one LLM generation runs at a time per process (llama.cpp contexts are not
+  thread-safe). The UI serializes/queues generations and returns HTTP 409 when
+  another answer is active; cancellation is cooperative between deltas and a
+  stopped turn stores no partial answer.
 - `sentence-transformers`, torch, bge-m3 and bge-reranker-v2-m3 are **not
   installed** on this host. Dense/reranker tests use the explicit `hash`/
   `heuristic` backends; production local-path loading is import-guarded and its
@@ -154,9 +163,22 @@ setup/run/stop scripts yet beyond the Exit signal contract (M11).
 - `LLM_CHAT_FORMAT=auto` relies on the template embedded in the GGUF. If a model
   lacks a usable template, set `LLM_CHAT_FORMAT=chatml` or `plain`. Split GGUF
   shard sets are not yet supported.
-- Only one LLM generation runs at a time per process (llama.cpp contexts are not
-  thread-safe). The UI (M10) must serialize/queue generations; cancellation is
-  cooperative between deltas.
+- The settings overlay is applied in-process by middleware and by the ingestion
+  worker when a job starts. A multi-worker deployment would need each process to
+  re-read the file (already done per request/job) and should not edit it by hand;
+  cross-process notification/broadcast is intentionally deferred.
+- The sources panel is rendered from the authoritative final result, not from the
+  early `sources` event, so a failed verification cannot leave a stable citation
+  list attached to cleared text. Streamed `sources` events remain in the contract
+  for future progressive UI.
+- The Exit button only signals the supervisor PID; the full process tree is
+  owned by `scripts/run.sh` and `scripts/stop.sh`, delivered in M11. Until those
+  scripts exist, Exit reports a clear configuration error when no PID file is
+  present.
+- UI behaviour is tested through Django request/response tests and static
+  contract checks (no browser automation or screenshot suite). JavaScript is
+  dependency-free and no Node build/test step is required; manual browser
+  verification remains part of M11/M12 acceptance.
 - `RETRIEVAL_CONFIDENCE_THRESHOLD` (0.35), `RETRIEVAL_MIN_COVERAGE` (0.30) and
   `QA_EXAM_MATCH_THRESHOLD` (0.82) are conservative initial values; M12 must tune
   them on the gold set and record recall/refusal/exam trade-offs.

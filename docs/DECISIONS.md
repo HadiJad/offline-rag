@@ -5,6 +5,90 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
+## D-017 — Web UI: server-rendered templates, validated settings overlay, POST SSE and a supervisor Exit contract
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+Milestone 10 adds the web interface in `apps/ui`, `templates/` and `static/`.
+The guiding constraint is that the UI must stay a thin, auditable shell over the
+already-tested ingestion, retrieval, LLM and QA services; accuracy and offline
+guarantees win over frontend sophistication.
+
+Choices:
+
+1. **Django templates plus dependency-free vanilla JS; no build step.** There is
+   no Node toolchain, bundler, CDN or vendored framework. Pages are rendered on
+   the server so the app works without JavaScript, and small modules
+   (`common`, `theme`, `documents`, `chat`, `settings`) progressively enhance
+   uploads, polling, streaming and dialogs. User-visible text is built with
+   `textContent` and embedded data with `json_script`, keeping autoescaping
+   intact. `apps/ui/presentation.py` keeps JSON shaping out of the views.
+2. **A reviewed fa/en dictionary instead of compiled gettext.** `apps/ui/i18n.py`
+   holds the interface strings and the `t` template tag; `context_processors.py`
+   exposes `UI_LANG`, `UI_DIR` and the table to templates and JavaScript. The
+   language comes from Django's locale cookie via a validated same-origin POST.
+   This avoids adding a message-compilation step to an otherwise plain checkout
+   (compiled `.mo` files cannot be reviewed or diffed). Adding a language is a
+   documented code change, not a translation-file workflow; Arabic UI text is
+   deferred until it is reviewed rather than machine-generated.
+3. **A narrow, validated runtime overlay instead of editing settings by hand.**
+   The settings page can only change an allow-list in
+   `config/runtime_preferences.py`: LLM profile/context/threads, retrieval
+   top-k/thresholds/weights, QA strictness/direct-mode/source count, OCR
+   switches/languages/DPI/PDF-quality and chunk sizing/overlap/headings. Values
+   are range/choice/pattern checked, cross-field rules enforced (chunk ordering,
+   payload below context), and the overlay is written atomically with mode `0600`
+   to `RUNTIME_SETTINGS_FILE`. Middleware applies it before each request and the
+   ingestion worker before each job; reset deletes the file and restores the
+   captured baseline. Paths, secrets, hosts and offline switches are not
+   editable. Invalid input renders the form with per-field errors and writes
+   nothing.
+4. **Streaming uses POST + `fetch`/`ReadableStream`, not `EventSource`.** The
+   question, scope, conversation id, generation id and CSRF token must travel in
+   one request; `EventSource` supports neither a body nor custom headers. The SSE
+   contract is `open`, `status`, `sources`, `delta`, `reset`, `result`, `error`;
+   the final `result` is authoritative and `reset` discards draft text.
+5. **One generation per process with an explicit cancellation registry.**
+   llama.cpp contexts are not thread-safe, so a second concurrent stream returns
+   HTTP 409 `generation_in_progress` instead of corrupting state. The client
+   generates a `generation_id`; `POST /api/chat/stop/` cancels the matching token
+   and a stopped turn stores no partial answer. The registry is process-local and
+   documented as such.
+6. **The source panel renders only the verified final result.** Early `sources`
+   events stay in the protocol for future progressive UI, but the panel is built
+   from the authoritative result so a failed verification can never leave a
+   stable-looking citation list under cleared text. Clicking a source fetches the
+   stored chunk and highlights the normalized quote span returned by the server;
+   an unmatched quote is shown honestly as unverified rather than force-marked.
+7. **Theme correctness beats minimal markup.** A single inline `<head>` script
+   resolves `localStorage["offline-rag-theme"]` (light/dark/absent = system) and
+   sets `data-theme` and `color-scheme` before the stylesheet loads, eliminating
+   the flash of the wrong theme. CSS carries explicit token sets for both themes
+   plus a `prefers-color-scheme` fallback. Fonts (Vazirmatn, Noto Naskh Arabic)
+   are vendored under OFL with local `@font-face` rules; there are no remote URLs.
+8. **Exit signals only the supervisor.** `POST /exit/` is POST-only,
+   CSRF-protected and restricted to configured loopback addresses. It reads
+   `SUPERVISOR_PID_FILE`, rejects its own/stale PIDs, then sends `SIGTERM` after
+   `EXIT_SIGNAL_DELAY_SECONDS` so the Stopped response can flush. The UI never
+   hunts child processes; `scripts/run.sh` (M11) owns the tree and must stop the
+   web server, worker, LLM and grandchildren. When no PID file exists, the UI
+   reports a configuration error pointing at `run.sh`.
+9. **Verify through request/response tests, not browser automation.**
+   `tests/unit/test_ui_views.py` exercises real Django requests, SSE bodies,
+   CSRF/loopback rejection, settings persistence and a real supervisor subprocess
+   that kills its child. Static contract tests assert the no-flash ordering and
+   absence of remote URLs. A headless browser suite is deferred until the
+   lifecycle scripts exist and there is a stable run target (M11/M12); JavaScript
+   remains dependency-free and manually smoke-tested.
+
+**Rejected:** a Node/React/HTMX build pipeline (extra offline artefact and
+maintenance for a local single-user app); compiled gettext in the source tree;
+unvalidated direct edits of Django settings; `EventSource` (no body/CSRF);
+parallel generations in one process; signalling individual child PIDs from the
+web request; and rendering citations from an unverified stream.
+
+---
+
 ## D-016 — Grounded QA: evidence labels, strict quote verification and exam-bank answers
 
 **Date:** 2026-11-23 · **Status:** accepted
