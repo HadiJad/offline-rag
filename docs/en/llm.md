@@ -20,9 +20,10 @@ without changing prompts, retrieval or verification.
 Qwen2.5-Instruct has strong Persian/Arabic/English coverage for its size,
 permissive licensing, official GGUF releases and a ChatML template that
 llama.cpp handles reliably. The profiles are configuration, not code:
-`LLM_PROFILE=small|medium|large` plus optional per-profile file paths. M12 will
-record quality/throughput numbers on the gold set; if a better local model wins,
-only the registry defaults change. See `DECISIONS.md` D-015.
+`LLM_PROFILE=small|medium|large` plus optional per-profile file paths. Real-weight
+quality/throughput numbers still require the downloaded GGUFs; `scripts/eval.py
+--llm auto` is the measurement path, and if a better local model wins, only the
+registry defaults change. See `DECISIONS.md` D-015.
 
 ## Architecture
 

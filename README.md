@@ -6,9 +6,10 @@ TXT and image files; the system extracts text (including OCR), normalizes
 Persian/Arabic/English text, chunks and indexes it, and answers questions with
 citations to the original passages.
 
-> **Status:** Milestones 1–11 complete (skeleton through grounded QA, verification,
-> exam handling, the bilingual web UI, and lifecycle/offline-delivery scripts).
-> See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live ledger.
+> **Status:** Milestones 1–12 complete (skeleton through grounded QA, verification,
+> exam handling, the bilingual web UI, lifecycle/offline-delivery scripts, and the
+> evaluation/tuning harness). See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the
+> live ledger.
 
 ## Principles
 

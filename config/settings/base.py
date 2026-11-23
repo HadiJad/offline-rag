@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     "apps.qa",
     "apps.llm",
     "apps.ui",
+    "apps.evaluation",
 ]
 
 MIDDLEWARE = [
@@ -247,7 +248,7 @@ QA_REQUIRE_SENTENCE_CITATIONS = env_bool("QA_REQUIRE_SENTENCE_CITATIONS", False)
 QA_QUOTE_MIN_CHARS = env_int("QA_QUOTE_MIN_CHARS", 8)
 QA_EXAM_ENABLED = env_bool("QA_EXAM_ENABLED", True)
 QA_EXAM_TOP_K = env_int("QA_EXAM_TOP_K", 10)
-QA_EXAM_MATCH_THRESHOLD = env_str("QA_EXAM_MATCH_THRESHOLD", "0.82")
+QA_EXAM_MATCH_THRESHOLD = env_str("QA_EXAM_MATCH_THRESHOLD", "0.90")
 QA_MAX_CONTEXT_SOURCES = env_int("QA_MAX_CONTEXT_SOURCES", 6)
 QA_CONTEXT_SAFETY_TOKENS = env_int("QA_CONTEXT_SAFETY_TOKENS", 128)
 # 0 = derive the evidence budget from LLM_CONTEXT_SIZE and LLM_MAX_TOKENS.

@@ -182,7 +182,8 @@ Matching:
 * normalization removes question numbering, harakat, yeh/kaf and digit variants;
 * exact normalized match wins;
 * fuzzy match uses token containment/Jaccard plus sequence similarity and must
-  reach `QA_EXAM_MATCH_THRESHOLD` (default `0.82`);
+  reach `QA_EXAM_MATCH_THRESHOLD` (default `0.90`; the M12 gold set measured a
+  false match at `0.8727` and every real match at `1.0`);
 * a fuzzy match needs at least two meaningful query tokens;
 * when the user pastes the options, the question is compared with the
   stem-plus-options form as well;
@@ -274,7 +275,7 @@ is complete; only answered turns enter the memory window. Setting
 | `QA_QUOTE_MIN_CHARS` | `8` | Minimum normalized quote length |
 | `QA_EXAM_ENABLED` | `1` | Question-bank lookup |
 | `QA_EXAM_TOP_K` | `10` | Question-chunk candidates |
-| `QA_EXAM_MATCH_THRESHOLD` | `0.82` | Minimum fuzzy question similarity |
+| `QA_EXAM_MATCH_THRESHOLD` | `0.90` | Minimum fuzzy question similarity |
 | `QA_MAX_CONTEXT_SOURCES` | `6` | Maximum evidence blocks |
 | `QA_CONTEXT_SAFETY_TOKENS` | `128` | Reserved context margin |
 | `QA_CONTEXT_MAX_TOKENS` | `0` | Extra evidence cap; 0 = derive from LLM settings |
@@ -321,7 +322,8 @@ needed.
   parser tests and this document.
 * **Verification strictness** — `QA_STRICT_VERIFICATION`,
   `QA_MAX_VERIFICATION_RETRIES`, `QA_REQUIRE_SENTENCE_CITATIONS`,
-  `QA_QUOTE_MIN_CHARS`; measure refusal/faithfulness trade-offs in M12.
+  `QA_QUOTE_MIN_CHARS`; M12 measured deterministic refusal/quote validity, while
+  an LLM-as-judge faithfulness pass remains deferred (D-019).
 * **Retrieval scope/context** — tune `QA_MAX_CONTEXT_SOURCES`,
   `QA_CONTEXT_SAFETY_TOKENS`, `LLM_MAX_TOKENS`, `LLM_CONTEXT_SIZE`.
 * **Exam matching** — `QA_EXAM_MATCH_THRESHOLD`, `QA_EXAM_TOP_K`; inspect

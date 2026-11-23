@@ -1,0 +1,439 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "description": "Small, original multilingual evaluation set for the offline RAG project. The passages are short factual notes written for this repository; they are dedicated to the public domain. Questions cover Persian, Arabic with and without harakat, English, mixed text, spelling/digit/ZWNJ variants, cross-lingual retrieval, exam formats and questions whose answers are absent.",
+  "documents": [
+    {
+      "id": "fa_iran",
+      "filename": "fa_iran.txt",
+      "language": "fa",
+      "blocks": [
+        {
+          "kind": "text",
+          "section": "جغرافیا",
+          "page": 1,
+          "text": "ایران کشوری در جنوب غربی آسیا است. تهران پایتخت ایران است و بزرگ‌ترین شهر این کشور به شمار می‌رود."
+        },
+        {
+          "kind": "text",
+          "section": "کوه‌ها",
+          "page": 1,
+          "text": "رشته‌کوه البرز در شمال ایران قرار دارد. بلندترین قلهٔ ایران، دماوند، با ارتفاع ۵۶۱۰ متر است."
+        },
+        {
+          "kind": "text",
+          "section": "فرهنگ",
+          "page": 2,
+          "text": "نوروز جشن آغاز سال نو در ایران است و معمولاً در ۲۰ یا ۲۱ مارس برگزار می‌شود. فارسی از راست به چپ نوشته می‌شود و نیم‌فاصله در آن کاربرد دارد."
+        },
+        {
+          "kind": "question",
+          "section": "پرسش‌ها",
+          "page": 4,
+          "text": "۱) پایتخت ایران کدام شهر است؟\nالف) تهران\nب) شیراز\nج) مشهد\nد) تبریز",
+          "metadata": {
+            "question_number": 1,
+            "question_format": "multiple_choice",
+            "answer": "الف",
+            "options": [
+              {"label": "الف", "text": "تهران"},
+              {"label": "ب", "text": "شیراز"},
+              {"label": "ج", "text": "مشهد"},
+              {"label": "د", "text": "تبریز"}
+            ]
+          }
+        },
+        {
+          "kind": "question",
+          "section": "پرسش‌ها",
+          "page": 4,
+          "text": "۲) بلندترین قلهٔ ایران، ...... نام دارد.\nپاسخ: دماوند",
+          "metadata": {
+            "question_number": 2,
+            "question_format": "fill_blank",
+            "answer": "دماوند"
+          }
+        },
+        {
+          "kind": "question",
+          "section": "پرسش‌ها",
+          "page": 4,
+          "text": "۳) درست یا نادرست: نوروز در ماه ژانویه برگزار می‌شود.\nپاسخ: نادرست",
+          "metadata": {
+            "question_number": 3,
+            "question_format": "true_false",
+            "answer": "نادرست"
+          }
+        },
+        {
+          "kind": "question",
+          "section": "پرسش‌ها",
+          "page": 4,
+          "text": "۴) چرا فارسی به نیم‌فاصله نیاز دارد؟\nپاسخ: نیم‌فاصله فاصلهٔ ظاهری میان اجزای یک واژهٔ مرکب را نشان می‌دهد.",
+          "metadata": {
+            "question_number": 4,
+            "question_format": "descriptive",
+            "answer": "نیم‌فاصله فاصلهٔ ظاهری میان اجزای یک واژهٔ مرکب را نشان می‌دهد."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ar_water",
+      "filename": "ar_water.txt",
+      "language": "ar",
+      "blocks": [
+        {
+          "kind": "text",
+          "section": "حالات المادة",
+          "page": 1,
+          "text": "لِلْمَاءِ ثَلَاثُ حَالَاتٍ: صَلْبَةٌ وَسَائِلَةٌ وَغَازِيَّةٌ. يَكُونُ الْمَاءُ صَلْبًا عَلَى شَكْلِ ثَلْجٍ عِنْدَمَا تَنْخَفِضُ دَرَجَةُ الْحَرَارَةِ."
+        },
+        {
+          "kind": "text",
+          "section": "الغليان والتجمد",
+          "page": 1,
+          "text": "يَتَجَمَّدُ الْمَاءُ عِنْدَ دَرَجَةِ صِفْرِ مِئَوِيَّةٍ، وَيَغْلِي عِنْدَ دَرَجَةِ مِئَةِ دَرَجَةٍ مِئَوِيَّةٍ عَلَى مُسْتَوَى سَطْحِ الْبَحْرِ."
+        },
+        {
+          "kind": "text",
+          "section": "الأرض والحياة",
+          "page": 2,
+          "text": "يُغَطِّي الْمَاءُ نَحْوَ سَبْعِينَ بِالْمِئَةِ مِنْ سَطْحِ الْأَرْضِ، وَهُوَ ضَرُورِيٌّ لِحَيَاةِ الْكَائِنَاتِ الْحَيَّةِ."
+        },
+        {
+          "kind": "question",
+          "section": "أسئلة",
+          "page": 3,
+          "text": "سؤال ١) كَمْ دَرَجَةُ تَجَمُّدِ الْمَاءِ عَلَى مُسْتَوَى سَطْحِ الْبَحْرِ؟\nأ) صِفْرٌ مِئَوِيَّةٌ\nب) مِئَةٌ مِئَوِيَّةٌ\nج) عَشَرَةٌ مِئَوِيَّةٌ\nد) خَمْسُونَ مِئَوِيَّةٌ",
+          "metadata": {
+            "question_number": 1,
+            "question_format": "multiple_choice",
+            "answer": "أ",
+            "options": [
+              {"label": "أ", "text": "صِفْرٌ مِئَوِيَّةٌ"},
+              {"label": "ب", "text": "مِئَةٌ مِئَوِيَّةٌ"},
+              {"label": "ج", "text": "عَشَرَةٌ مِئَوِيَّةٌ"},
+              {"label": "د", "text": "خَمْسُونَ مِئَوِيَّةٌ"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "en_silk",
+      "filename": "en_silk.txt",
+      "language": "en",
+      "blocks": [
+        {
+          "kind": "text",
+          "section": "Trade",
+          "page": 1,
+          "text": "The Silk Road was a network of trade routes connecting China with the Mediterranean world. Merchants exchanged silk, spices, paper, and ideas along these routes."
+        },
+        {
+          "kind": "text",
+          "section": "Decline",
+          "page": 1,
+          "text": "Over time, sea routes became faster and safer, and the overland trade declined. Historians still study the Silk Road as an early example of globalization."
+        },
+        {
+          "kind": "text",
+          "section": "Name",
+          "page": 2,
+          "text": "The term “Silk Road” was coined in 1877 by the German geographer Ferdinand von Richthofen."
+        },
+        {
+          "kind": "question",
+          "section": "Questions",
+          "page": 3,
+          "text": "Question 1) What did merchants exchange along the Silk Road?\nA) Only silk\nB) Silk, spices, paper, and ideas\nC) Gold and silver only\nD) Nothing",
+          "metadata": {
+            "question_number": 1,
+            "question_format": "multiple_choice",
+            "answer": "B",
+            "options": [
+              {"label": "A", "text": "Only silk"},
+              {"label": "B", "text": "Silk, spices, paper, and ideas"},
+              {"label": "C", "text": "Gold and silver only"},
+              {"label": "D", "text": "Nothing"}
+            ]
+          }
+        },
+        {
+          "kind": "question",
+          "section": "Questions",
+          "page": 3,
+          "text": "Question 2) True or false: The term \"Silk Road\" was coined in the twentieth century.\nAnswer: False",
+          "metadata": {
+            "question_number": 2,
+            "question_format": "true_false",
+            "answer": "False"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed_cache",
+      "filename": "mixed_cache.txt",
+      "language": "mixed",
+      "blocks": [
+        {
+          "kind": "text",
+          "section": "Overview",
+          "page": 1,
+          "text": "The local application uses HTTP caching to avoid repeated work. هدر Cache-Control تعیین می‌کند که مرورگر چه مدت یک پاسخ را نگه دارد."
+        },
+        {
+          "kind": "text",
+          "section": "Safety",
+          "page": 1,
+          "text": "Set `Cache-Control: no-store` for private answers. برای پاسخ‌های حاوی سند کاربر، هیچ‌گاه پاسخ را در کش عمومی ذخیره نکنید."
+        },
+        {
+          "kind": "text",
+          "section": "Offline",
+          "page": 2,
+          "text": "The server binds to 127.0.0.1 and makes no outbound network requests at runtime. اجرای برنامه به اینترنت نیاز ندارد."
+        }
+      ]
+    }
+  ],
+  "retrieval": [
+    {
+      "id": "fa-capital",
+      "language": "fa",
+      "question": "پایتخت ایران کجاست؟",
+      "document": "fa_iran",
+      "evidence": "تهران پایتخت ایران است",
+      "answer_terms": ["تهران"]
+    },
+    {
+      "id": "fa-capital-arabic-letters",
+      "language": "fa",
+      "question": "پايتخت ايران كجاست؟",
+      "document": "fa_iran",
+      "evidence": "تهران پایتخت ایران است",
+      "answer_terms": ["تهران"]
+    },
+    {
+      "id": "fa-peak-persian-digits",
+      "language": "fa",
+      "question": "بلندترین قلهٔ ایران چند متر ارتفاع دارد؟",
+      "document": "fa_iran",
+      "evidence": "دماوند، با ارتفاع ۵۶۱۰ متر است",
+      "answer_terms": ["دماوند", "۵۶۱۰"]
+    },
+    {
+      "id": "fa-peak-ascii-digits",
+      "language": "fa",
+      "question": "بلندترین قله ایران چند متر است؟ 5610",
+      "document": "fa_iran",
+      "evidence": "دماوند، با ارتفاع ۵۶۱۰ متر است",
+      "answer_terms": ["دماوند"]
+    },
+    {
+      "id": "fa-nowruz",
+      "language": "fa",
+      "question": "نوروز معمولاً در چه تاریخی برگزار می‌شود؟",
+      "document": "fa_iran",
+      "evidence": "۲۰ یا ۲۱ مارس",
+      "answer_terms": ["مارس"]
+    },
+    {
+      "id": "fa-rtl",
+      "language": "fa",
+      "question": "فارسی از راست به چپ نوشته می‌شود؟",
+      "document": "fa_iran",
+      "evidence": "فارسی از راست به چپ نوشته می‌شود",
+      "answer_terms": ["راست"]
+    },
+    {
+      "id": "ar-states",
+      "language": "ar",
+      "question": "ما هي حالات الماء الثلاث؟",
+      "document": "ar_water",
+      "evidence": "لِلْمَاءِ ثَلَاثُ حَالَاتٍ",
+      "answer_terms": ["ثلاث"]
+    },
+    {
+      "id": "ar-freeze-harakat",
+      "language": "ar",
+      "question": "مَا هِيَ دَرَجَةُ تَجَمُّدِ الْمَاءِ؟",
+      "document": "ar_water",
+      "evidence": "يَتَجَمَّدُ الْمَاءُ عِنْدَ دَرَجَةِ صِفْرِ مِئَوِيَّةٍ",
+      "answer_terms": ["صفر"]
+    },
+    {
+      "id": "ar-boil",
+      "language": "ar",
+      "question": "عند أي درجة يغلي الماء على مستوى سطح البحر؟",
+      "document": "ar_water",
+      "evidence": "يَغْلِي عِنْدَ دَرَجَةِ مِئَةِ دَرَجَةٍ مِئَوِيَّةٍ",
+      "answer_terms": ["مئة"]
+    },
+    {
+      "id": "en-connect",
+      "language": "en",
+      "question": "Which regions did the Silk Road connect?",
+      "document": "en_silk",
+      "evidence": "connecting China with the Mediterranean world",
+      "answer_terms": ["China", "Mediterranean"]
+    },
+    {
+      "id": "en-coined",
+      "language": "en",
+      "question": "Who coined the term Silk Road and when?",
+      "document": "en_silk",
+      "evidence": "coined in 1877 by the German geographer Ferdinand von Richthofen",
+      "answer_terms": ["Richthofen", "1877"]
+    },
+    {
+      "id": "en-decline",
+      "language": "en",
+      "question": "Why did overland trade decline?",
+      "document": "en_silk",
+      "evidence": "sea routes became faster and safer",
+      "answer_terms": ["faster"]
+    },
+    {
+      "id": "mixed-cache-control",
+      "language": "mixed",
+      "question": "What does Cache-Control control?",
+      "document": "mixed_cache",
+      "evidence": "هدر Cache-Control تعیین می‌کند",
+      "answer_terms": ["Cache-Control"]
+    },
+    {
+      "id": "mixed-offline",
+      "language": "mixed",
+      "question": "Is the application allowed to make outbound network requests?",
+      "document": "mixed_cache",
+      "evidence": "makes no outbound network requests at runtime",
+      "answer_terms": ["outbound"]
+    },
+    {
+      "id": "cross-capital",
+      "language": "en",
+      "question": "Which city is the capital of Iran?",
+      "document": "fa_iran",
+      "evidence": "تهران پایتخت ایران است",
+      "answer_terms": ["تهران"],
+      "requires_dense": true
+    },
+    {
+      "id": "cross-freeze",
+      "language": "en",
+      "question": "At what temperature does water freeze?",
+      "document": "ar_water",
+      "evidence": "يَتَجَمَّدُ الْمَاءُ عِنْدَ دَرَجَةِ صِفْرِ مِئَوِيَّةٍ",
+      "answer_terms": ["صفر"],
+      "requires_dense": true
+    }
+  ],
+  "unanswerable": [
+    {
+      "id": "fa-unanswerable-australia",
+      "language": "fa",
+      "question": "پایتخت استرالیا کجاست؟",
+      "note": "Australia is not discussed; the wording overlaps with the Iran capital passage."
+    },
+    {
+      "id": "fa-unanswerable-computer",
+      "language": "fa",
+      "question": "چه کسی نخستین رایانه را ساخت؟",
+      "note": "No computing history in the corpus."
+    },
+    {
+      "id": "ar-unanswerable-author",
+      "language": "ar",
+      "question": "من هو مؤلف كتاب كليلة ودمنة؟",
+      "note": "No book history in the corpus."
+    },
+    {
+      "id": "en-unanswerable-painting",
+      "language": "en",
+      "question": "Who painted the Mona Lisa?",
+      "note": "No art history in the corpus."
+    },
+    {
+      "id": "en-unanswerable-tokyo",
+      "language": "en",
+      "question": "What is the population of Tokyo?",
+      "note": "No city population data in the corpus."
+    },
+    {
+      "id": "mixed-unanswerable-license",
+      "language": "mixed",
+      "question": "What is the software license of this project?",
+      "note": "Caching and offline notes do not state the license."
+    }
+  ],
+  "exam": [
+    {
+      "id": "exam-fa-mcq-capital",
+      "language": "fa",
+      "question": "پایتخت ایران کدام شهر است؟",
+      "format": "multiple_choice",
+      "expected": "الف"
+    },
+    {
+      "id": "exam-fa-fill-peak",
+      "language": "fa",
+      "question": "بلندترین قلهٔ ایران، ...... نام دارد.",
+      "format": "fill_blank",
+      "expected": "دماوند"
+    },
+    {
+      "id": "exam-fa-tf-nowruz",
+      "language": "fa",
+      "question": "درست یا نادرست: نوروز در ماه ژانویه برگزار می‌شود.",
+      "format": "true_false",
+      "expected": "false"
+    },
+    {
+      "id": "exam-fa-descriptive-spacing",
+      "language": "fa",
+      "question": "چرا فارسی به نیم‌فاصله نیاز دارد؟",
+      "format": "descriptive",
+      "expected": "واژهٔ مرکب"
+    },
+    {
+      "id": "exam-ar-mcq-freeze",
+      "language": "ar",
+      "question": "كم درجة تجمد الماء على مستوى سطح البحر؟",
+      "format": "multiple_choice",
+      "expected": "أ"
+    },
+    {
+      "id": "exam-en-mcq-trade",
+      "language": "en",
+      "question": "What did merchants exchange along the Silk Road?",
+      "format": "multiple_choice",
+      "expected": "B"
+    },
+    {
+      "id": "exam-en-tf-coined",
+      "language": "en",
+      "question": "True or false: The term Silk Road was coined in the twentieth century.",
+      "format": "true_false",
+      "expected": "false"
+    },
+    {
+      "id": "exam-fa-mcq-unmatched",
+      "language": "fa",
+      "question": "پرسش ۹) پایتخت فرانسه کدام شهر است؟",
+      "format": "multiple_choice",
+      "expected": "الف",
+      "expect_match": false
+    },
+    {
+      "id": "exam-en-mcq-unmatched",
+      "language": "en",
+      "question": "Question 9) Who wrote the play Hamlet?",
+      "format": "multiple_choice",
+      "expected": "A",
+      "expect_match": false
+    }
+  ]
+}

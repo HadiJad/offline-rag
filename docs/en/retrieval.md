@@ -242,8 +242,8 @@ Run them with:
 * **Reranker** — set `RERANKER_MODEL_PATH`; set
   `RETRIEVAL_RERANKER_BACKEND=disabled` to compare raw fusion.
 * **Fusion weights / RRF k** — change `RETRIEVAL_DENSE_WEIGHT`,
-  `RETRIEVAL_LEXICAL_WEIGHT`, `RETRIEVAL_RRF_K`; evaluation (M12) reports MRR
-  and recall so changes are measurable.
+  `RETRIEVAL_LEXICAL_WEIGHT`, `RETRIEVAL_RRF_K`; the M12 evaluation harness
+  reports MRR and recall so changes are measurable.
 * **Refusal strictness** — lower `RETRIEVAL_CONFIDENCE_THRESHOLD` /
   `RETRIEVAL_MIN_COVERAGE` to return more marginal evidence, raise them to refuse
   more. Do not disable the zero-coverage guard.

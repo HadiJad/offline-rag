@@ -5,7 +5,68 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
-## D-018 — Lifecycle scripts: one supervisor, gunicorn + WhiteNoise, pinned manifest and an air-gapped bundle
+## D-019 — Evaluation is a deterministic regression gate; model-quality runs are opt-in
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+Milestone 12 adds a small gold set and a harness that can fail CI, not a public
+benchmark. The full suite must stay fast and model-free, so the default run is
+deterministic and every model-dependent number is opt-in.
+
+Choices:
+
+1. **The harness is a Django app with no models or migrations
+   (`apps/evaluation`).** `datasets.py` validates `tests/eval/gold_set.json` and
+   builds an isolated corpus with the normal normalization and indexing path;
+   `metrics.py` holds pure Recall@k/MRR/accuracy/threshold helpers;
+   `harness.py` runs retrieval, refusal, exam and grounded-pipeline checks;
+   `scripts/eval.py` is a thin CLI. The package is importable without weights.
+2. **The default run is `hash` + `heuristic` + an oracle LLM.** The oracle only
+   repeats gold evidence that it can find in the supplied `[S#]` context and
+   returns `NOT_FOUND` otherwise. This measures retrieval, refusal, citation and
+   quote verification deterministically. It is explicitly not evidence about
+   bge-m3 or a GGUF; `--embedding auto --reranker auto --llm auto` is the
+   model-quality mode. Cross-lingual probes marked `requires_dense` are reported
+   as skipped rather than silently counted as failures.
+3. **Evaluation uses `config.settings.eval`**, which reuses the in-memory SQLite
+   and temporary-directory test profile. Runs never touch `data/`, the developer
+   database or the real index.
+4. **The gold set is original CC0 content.** It covers Persian, Arabic with and
+   without harakat, English, mixed text, yeh/kaf and digit variants, ZWNJ,
+   cross-lingual retrieval, all four exam formats and unanswerable questions.
+   It is a regression gate; it is too small to justify aggressive tuning.
+5. **Measured baseline (deterministic backends, 2026-11-23).** Recall@1 92.86%,
+   Recall@3/5/10 100%, MRR 0.9524, answerable-sufficient 100%, unanswerable
+   refusal 100%, exam accuracy 100%, unmatched exam rejection 100%, answer-term
+   accuracy 100%, citation/quote validity 100%, missing-evidence refusal 100%.
+6. **Retrieval thresholds stay at `0.35` / `0.30`.** Every answerable probe is at
+   least `0.4842` confidence and `0.50` coverage; the closest unanswerable probe
+   is `0.3487` confidence and `0.3333` coverage. The sweep finds broad tie
+   plateaus (lower confidence still works only because coverage refuses the hard
+   negative), so tie-breaking prefers the current defaults instead of loosening a
+   knob on the basis of one small set.
+7. **Exam fuzzy-match threshold is raised from `0.82` to `0.90`.** The false
+   match `exam-fa-mcq-unmatched` scored `0.8727`; every real match scored `1.0`.
+   `0.90` separates them with a margin without affecting exact normalized
+   matches, and a rejected fuzzy match falls back to grounded document QA rather
+   than answering from a near-miss question.
+8. **No LLM-as-judge yet.** The deterministic citation/quote gate remains the
+   production refusal rule. A semantic second pass would add nondeterminism,
+   latency and a second model dependency without a measured faithfulness gain on
+   this set; it stays a future experiment once real-weight answer quality can be
+   measured.
+9. **`--check` is the CI contract.** It fails on regressions in Recall@5,
+   answerable sufficiency, unanswerable refusal, exam accuracy, quote validity
+   and missing-evidence refusal. Test-only code asserts the same baseline, so a
+   change in retrieval, prompts or verification cannot silently lower quality.
+
+**Rejected:** shipping a real-model-only harness (weights are multi-gigabyte and
+absent on this host), treating the oracle run as a model-quality claim, using an
+external benchmark corpus (licensing, translation and offline reproducibility),
+and tuning several knobs at once on a 22-question set.
+
+---
+
 
 **Date:** 2026-11-23 · **Status:** accepted
 
@@ -143,9 +204,9 @@ Choices:
    `tests/unit/test_ui_views.py` exercises real Django requests, SSE bodies,
    CSRF/loopback rejection, settings persistence and a real supervisor subprocess
    that kills its child. Static contract tests assert the no-flash ordering and
-   absence of remote URLs. A headless browser suite is deferred until the
-   lifecycle scripts exist and there is a stable run target (M11/M12); JavaScript
-   remains dependency-free and manually smoke-tested.
+   absence of remote URLs. A headless browser suite is deferred; the lifecycle
+   scripts now provide a stable run target, but no browser suite has been added.
+   JavaScript remains dependency-free and manually smoke-tested.
 
 **Rejected:** a Node/React/HTMX build pipeline (extra offline artefact and
 maintenance for a local single-user app); compiled gettext in the source tree;
@@ -186,9 +247,9 @@ Choices:
    the answer `verified=false` for debugging only.
 4. **Optional LLM faithfulness check is deliberately postponed.** The brief
    lists it as optional. A second model pass would double latency and can itself
-   hallucinate; M12 must measure whether it reduces unsupported answers on the
-   gold set before it is enabled. It is documented as a known limitation rather
-   than silently simulated.
+   hallucinate. M12 did not enable it: the deterministic quote/citation gate met
+   its baseline and no real-weight answer corpus was available on this host
+   (D-019). It remains a future experiment rather than silently simulated.
 5. **Exam questions are answered from the stored key, not generated.** The
    chunker already keeps question + options + key together. Lookup is restricted
    to question chunks, normalizes numbering/harakat/yeh-kaf/digits, requires an
@@ -248,8 +309,9 @@ Choices:
    Qwen2.5-3B/7B/14B-Instruct Q4_K_M GGUF at `models/llm/`, with global and
    per-profile path overrides plus deterministic discovery. Qwen2.5-Instruct has
    official GGUFs, Apache-2.0 licensing, strong fa/ar/en behaviour for its size
-   and a reliable ChatML template. M12 benchmarks quality/throughput and may
-   change defaults; no code is tied to the model.
+   and a reliable ChatML template. Real-weight quality/throughput benchmarking
+   remains pending because no GGUF is installed on this host; `scripts/eval.py
+   --llm auto` is the measurement path and no code is tied to the model.
 3. **CPU by default, GPU by layer count.** `LLM_GPU_LAYERS=0` is CPU-only; a
    CUDA/Metal build of llama-cpp-python can offload layers without app changes.
 4. **Temperature 0 and explicit limits.** Grounded answering requires near-zero
@@ -298,9 +360,10 @@ Key choices:
    A model/dimension change is refused with a rebuild instruction instead of
    mixing incompatible vector spaces.
 2. **FTS5 is an index, not a model.** The virtual table's `rowid` is the chunk
-   id. Three columns (words, stems, 3–5-grams) are written once so M12 can tune
-   BM25 weights without re-ingestion (D-011). N-grams are a bounded, down-weighted
-   fallback for OCR/spelling damage.
+   id. Three columns (words, stems, 3–5-grams) are written once so weight
+   tuning does not require re-ingestion (D-011). M12 did not change the default
+   weights. N-grams are a bounded, down-weighted fallback for OCR/spelling
+   damage.
 3. **RRF, then a local cross-encoder.** RRF needs no score calibration between
    BM25 and cosine, which matters across three languages. The reranker reorders
    the candidate pool only; a missing/failing model keeps RRF order and records a
@@ -412,7 +475,7 @@ structure).
 
 ---
 
-## D-004 — Model profile choices (defaults confirmed in M8; benchmark in M12)
+## D-004 — Model profile choices (defaults confirmed in M8; real-weight benchmark pending)
 
 **Date:** 2026-11-21 · **Status:** accepted for defaults
 
@@ -426,8 +489,10 @@ structure).
 | OCR | Tesseract 5 + tessdata_best | Apache-2.0 | `fas`, `ara`, `eng` |
 
 The host has 3.8 GB RAM, so the small profile is the only practical local test
-target. The `LLMBackend` interface keeps model choice configurable; final
-selection and benchmark numbers will be recorded in M12.
+target. The `LLMBackend` interface keeps model choice configurable; the M12
+harness provides `scripts/eval.py --embedding auto --reranker auto --llm auto`,
+but final selection and benchmark numbers await a host with the downloaded
+weights.
 
 ---
 
@@ -529,9 +594,8 @@ exact quoted matches, scored higher than loose variants.
 FTS5 indexes normalized words, lightly stemmed words and character 3–5-grams.
 Stemming is deliberately conservative (minimum three characters, small affix
 lists, exception lists) because aggressive Arabic/Persian stemming destroys
-meaning. Whether stems are weighted in BM25 will be decided by the M12
-evaluation harness; all three views are stored now so tuning does not require
-re-ingestion.
+meaning. Whether stems are weighted in BM25 was not changed by M12; all three
+views are stored now so future tuning does not require re-ingestion.
 
 ---
 

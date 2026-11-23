@@ -42,7 +42,7 @@ environment wins). Defaults are safe for a local single-user install.
 | `QA_QUOTE_MIN_CHARS` | `8` | Minimum normalized quote length |
 | `QA_EXAM_ENABLED` | `1` | Question-bank lookup |
 | `QA_EXAM_TOP_K` | `10` | Question-chunk candidates |
-| `QA_EXAM_MATCH_THRESHOLD` | `0.82` | Minimum fuzzy question similarity |
+| `QA_EXAM_MATCH_THRESHOLD` | `0.90` | Minimum fuzzy question similarity |
 | `QA_MAX_CONTEXT_SOURCES` | `6` | Maximum evidence blocks sent to the model |
 | `QA_CONTEXT_SAFETY_TOKENS` | `128` | Reserved context margin |
 | `QA_CONTEXT_MAX_TOKENS` | `0` | Extra evidence cap; 0 = derive from LLM settings |
@@ -68,7 +68,7 @@ environment wins). Defaults are safe for a local single-user install.
 | `RETRIEVAL_LEXICAL_WEIGHT` | `1.0` | RRF weight for lexical ranks |
 | `RETRIEVAL_MAX_QUERY_VARIANTS` | `12` | Maximum normalized query variants |
 | `RETRIEVAL_MIN_COVERAGE` | `0.30` | Minimum top-chunk query-term coverage |
-| `RETRIEVAL_CONFIDENCE_THRESHOLD` | `0.35` | Minimum evidence confidence (tuned in M12) |
+| `RETRIEVAL_CONFIDENCE_THRESHOLD` | `0.35` | Minimum evidence confidence (verified in M12; retained) |
 | `RETRIEVAL_MIN_HITS` | `1` | Minimum hits for sufficient evidence |
 | `RETRIEVAL_CONTEXT_MAX_TOKENS` | `3000` | Total parent/neighbour context budget |
 | `CHUNK_TARGET_TOKENS` | `500` | Target chunk size in embedding tokens |

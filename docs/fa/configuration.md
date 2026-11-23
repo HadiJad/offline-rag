@@ -42,7 +42,7 @@
 | `QA_QUOTE_MIN_CHARS` | `8` | حداقل طول نقل‌قول نرمال‌شده |
 | `QA_EXAM_ENABLED` | `1` | جست‌وجوی بانک پرسش |
 | `QA_EXAM_TOP_K` | `10` | نامزدهای قطعهٔ پرسش |
-| `QA_EXAM_MATCH_THRESHOLD` | `0.82` | حداقل شباهت فازی پرسش |
+| `QA_EXAM_MATCH_THRESHOLD` | `0.90` | حداقل شباهت فازی پرسش |
 | `QA_MAX_CONTEXT_SOURCES` | `6` | حداکثر بلوک شواهد ارسالی به مدل |
 | `QA_CONTEXT_SAFETY_TOKENS` | `128` | حاشیهٔ ایمنی زمینه |
 | `QA_CONTEXT_MAX_TOKENS` | `0` | سقف اضافی شواهد؛ ۰ = مشتق از تنظیمات LLM |
@@ -68,7 +68,7 @@
 | `RETRIEVAL_LEXICAL_WEIGHT` | `1.0` | وزن رتبه‌های واژگانی در RRF |
 | `RETRIEVAL_MAX_QUERY_VARIANTS` | `12` | حداکثر گونه‌های نرمال‌شدهٔ پرسش |
 | `RETRIEVAL_MIN_COVERAGE` | `0.30` | حداقل پوشش واژه‌های پرسش در قطعهٔ نخست |
-| `RETRIEVAL_CONFIDENCE_THRESHOLD` | `0.35` | حداقل اطمینان شواهد (تنظیم در گام ۱۲) |
+| `RETRIEVAL_CONFIDENCE_THRESHOLD` | `0.35` | حداقل اطمینان شواهد (سنجیده و حفظ‌شده در گام ۱۲) |
 | `RETRIEVAL_MIN_HITS` | `1` | حداقل نتایج برای کفایت شواهد |
 | `RETRIEVAL_CONTEXT_MAX_TOKENS` | `3000` | بودجهٔ کل زمینهٔ والد/همسایه |
 | `CHUNK_TARGET_TOKENS` | `500` | اندازهٔ هدف قطعه بر حسب توکن امبدینگ |

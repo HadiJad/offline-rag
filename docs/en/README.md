@@ -26,7 +26,8 @@ limitations) are added in the milestone that implements them.
 
 ## Status
 
-Milestones 1–11 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
+Milestones 1–12 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
 chunking, background jobs, hybrid retrieval, local LLM, grounded QA, the
-bilingual web UI, and lifecycle/offline-delivery scripts) are complete. See
-[`../PROGRESS.md`](../PROGRESS.md) for the authoritative ledger.
+bilingual web UI, lifecycle/offline-delivery scripts, and the evaluation/tuning
+harness) are complete. See [`../PROGRESS.md`](../PROGRESS.md) for the
+authoritative ledger.

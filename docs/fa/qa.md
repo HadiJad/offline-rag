@@ -176,7 +176,8 @@ for citation in result.citations:
 * نرمال‌سازی شمارهٔ پرسش، حرکات، ی/ك و ارقام را حذف/یکسان می‌کند؛
 * تطابق دقیق نرمال‌شده برنده است؛
 * تطبیق فازی از هم‌پوشانی واژه‌ها/Jaccard و شباهت دنباله استفاده می‌کند و باید به
-  `QA_EXAM_MATCH_THRESHOLD` (پیش‌فرض `0.82`) برسد؛
+  `QA_EXAM_MATCH_THRESHOLD` (پیش‌فرض `0.90`؛ مجموعهٔ طلایی گام ۱۲ یک تطبیق
+  نادرست با `0.8727` و همهٔ تطبیق‌های واقعی را با `1.0` اندازه گرفت) برسد؛
 * تطبیق فازی دست‌کم دو واژهٔ معنادار در پرسش می‌خواهد؛
 * اگر کاربر گزینه‌ها را هم بچسباند، پرسش با شکل «متن پرسش + گزینه‌ها» هم مقایسه
   می‌شود؛
@@ -265,7 +266,7 @@ for citation in result.citations:
 | `QA_QUOTE_MIN_CHARS` | `8` | حداقل طول نقل‌قول نرمال‌شده |
 | `QA_EXAM_ENABLED` | `1` | جست‌وجوی بانک پرسش |
 | `QA_EXAM_TOP_K` | `10` | نامزدهای قطعهٔ پرسش |
-| `QA_EXAM_MATCH_THRESHOLD` | `0.82` | حداقل شباهت فازی پرسش |
+| `QA_EXAM_MATCH_THRESHOLD` | `0.90` | حداقل شباهت فازی پرسش |
 | `QA_MAX_CONTEXT_SOURCES` | `6` | حداکثر بلوک شواهد |
 | `QA_CONTEXT_SAFETY_TOKENS` | `128` | حاشیهٔ ایمنی زمینه |
 | `QA_CONTEXT_MAX_TOKENS` | `0` | سقف اضافی شواهد؛ ۰ = مشتق از تنظیمات LLM |
@@ -309,7 +310,8 @@ for citation in result.citations:
   `QA_PROMPT_VERSION=v2` را تنظیم کنید، آزمون تجزیه و این سند را به‌روز کنید.
 * **سخت‌گیری راستی‌آزمایی** — `QA_STRICT_VERIFICATION`،
   `QA_MAX_VERIFICATION_RETRIES`، `QA_REQUIRE_SENTENCE_CITATIONS`،
-  `QA_QUOTE_MIN_CHARS`؛ توازن امتناع/وفاداری را در گام ۱۲ بسنجید.
+  `QA_QUOTE_MIN_CHARS`؛ گام ۱۲ امتناع و اعتبار نقل‌قول قطعی را سنجید؛ پاس داوری
+  وفاداری با LLM همچنان به تعویق افتاده است (D-019).
 * **دامنه/زمینهٔ بازیابی** — `QA_MAX_CONTEXT_SOURCES`،
   `QA_CONTEXT_SAFETY_TOKENS`، `LLM_MAX_TOKENS`، `LLM_CONTEXT_SIZE`.
 * **تطبیق امتحانی** — `QA_EXAM_MATCH_THRESHOLD`، `QA_EXAM_TOP_K`؛

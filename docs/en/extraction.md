@@ -208,7 +208,8 @@ those stages finish, so the UI never claims readiness prematurely.
   fallback is planned for MIT-only distributions.
 - Headers/footers are preserved as text (they are not guessed away), because
   removing them incorrectly would lose content. Deduplication/boilerplate
-  filtering belongs to retrieval-time tuning (M12).
+  filtering is a retrieval-time tuning question; the M12 harness can measure
+  whether a change helps.
 
 ## Tests
 

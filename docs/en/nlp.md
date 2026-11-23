@@ -145,4 +145,5 @@ Run:
 - Persian/Arabic short strings without distinctive cues can be ambiguous; the
   detector reports `unknown`/`mixed` rather than over-claiming.
 - Light stemming is deliberately conservative and may miss some valid stems;
-  evaluation in M12 will decide whether to enable it for FTS by default.
+  M12 did not change the default, and the three FTS views remain stored so
+  future evaluation can tune their weights.

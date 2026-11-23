@@ -53,7 +53,8 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
    searchable text. Install the OCR language data and re-index.
 4. Try query variants (with/without harakat, `ي`/`ی`, `ك`/`ک`, Persian digits).
 5. `RETRIEVAL_MIN_COVERAGE`/`RETRIEVAL_CONFIDENCE_THRESHOLD` are conservative.
-   Do not lower them just to force an answer; tune on the M12 gold set.
+   Do not lower them just to force an answer; measure changes with the M12
+   evaluation harness.
 
 ## “Could not be verified” / `verification_failed`
 

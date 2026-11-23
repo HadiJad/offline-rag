@@ -161,7 +161,8 @@ top_coverage >= RETRIEVAL_MIN_COVERAGE         # پیش‌فرض 0.30
 را به پاسخ «در اسناد انتخاب‌شده پیدا نشد» تبدیل می‌کند.
 
 آستانه‌ها برای نخستین اجرای سرتاسری محافظه‌کارانه انتخاب شده‌اند؛ گام ۱۲ آن‌ها را
-روی مجموعهٔ طلایی تنظیم و نتایج را همین‌جا ثبت می‌کند.
+روی مجموعهٔ طلایی سنجید و پیش‌فرض‌های ۰٫۳۵/۰٫۳۰ را حفظ کرد. جزئیات و حاشیهٔ
+اندازه‌گیری‌شده در `testing.md` آمده است.
 
 ## هم‌ارزی گونه‌های پرسش
 
@@ -231,7 +232,7 @@ top_coverage >= RETRIEVAL_MIN_COVERAGE         # پیش‌فرض 0.30
 * **رتبه‌بند** — `RERANKER_MODEL_PATH` را تنظیم کنید؛ برای مقایسهٔ ادغام خام،
   `RETRIEVAL_RERANKER_BACKEND=disabled` بگذارید.
 * **وزن‌های ادغام / k در RRF** — `RETRIEVAL_DENSE_WEIGHT`،
-  `RETRIEVAL_LEXICAL_WEIGHT` و `RETRIEVAL_RRF_K` را تغییر دهید؛ ارزیابی (گام ۱۲)
+  `RETRIEVAL_LEXICAL_WEIGHT` و `RETRIEVAL_RRF_K` را تغییر دهید؛ سنجهٔ گام ۱۲
   با MRR و recall تغییر را می‌سنجد.
 * **سخت‌گیری امتناع** — کاهش/افزایش `RETRIEVAL_CONFIDENCE_THRESHOLD` و
   `RETRIEVAL_MIN_COVERAGE` رفتار را تغییر می‌دهد. محافظ پوشش صفر را غیرفعال نکنید.

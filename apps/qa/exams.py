@@ -36,7 +36,7 @@ from apps.retrieval.search import (
     search_documents,
 )
 
-DEFAULT_MATCH_THRESHOLD = 0.82
+DEFAULT_MATCH_THRESHOLD = 0.90
 DEFAULT_TOP_K = 10
 MIN_FUZZY_TOKENS = 2
 
