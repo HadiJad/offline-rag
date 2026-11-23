@@ -5,6 +5,66 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
+## D-014 — Hybrid retrieval: FTS5 + FAISS with chunk-id vectors, weighted RRF and conservative refusal
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+Milestone 7 implements dense retrieval over local BAAI/bge-m3 embeddings,
+lexical retrieval over SQLite FTS5/BM25, weighted Reciprocal Rank Fusion,
+local bge-reranker-v2-m3 reranking, parent/neighbour context expansion and an
+explicit evidence-sufficiency decision.
+
+Key choices:
+
+1. **FAISS id = `DocumentChunk.id`.** `IndexIDMap(IndexFlatIP)` avoids a second
+   mapping and makes delete/replace a deterministic id operation with no
+   positional shifts. Writes are lock-protected, temp-file + fsync + `os.replace`
+   atomic, and guarded by a metadata sidecar (model, dimension, count, size).
+   A model/dimension change is refused with a rebuild instruction instead of
+   mixing incompatible vector spaces.
+2. **FTS5 is an index, not a model.** The virtual table's `rowid` is the chunk
+   id. Three columns (words, stems, 3–5-grams) are written once so M12 can tune
+   BM25 weights without re-ingestion (D-011). N-grams are a bounded, down-weighted
+   fallback for OCR/spelling damage.
+3. **RRF, then a local cross-encoder.** RRF needs no score calibration between
+   BM25 and cosine, which matters across three languages. The reranker reorders
+   the candidate pool only; a missing/failing model keeps RRF order and records a
+   warning. No heuristic is substituted silently outside explicit tests.
+4. **`auto` never falls back to the hash backend.** A deterministic hash index
+   would look healthy but carry no semantics. Missing model ⇒ explicit
+   `lexical_only` mode with warnings on the document and job payload; a model that
+   loads but fails inference fails the job and does not mark the document READY.
+5. **Refusal is part of retrieval.** Confidence blends top-chunk query-term
+   coverage (50%), normalized reranker/RRF score (30%), dense/lexical top-3
+   agreement (10%) and exact phrase match (10%). Zero coverage forces zero
+   confidence, so a similarity collision cannot bypass refusal. Defaults
+   (`MIN_COVERAGE=0.30`, `CONFIDENCE_THRESHOLD=0.35`, `MIN_HITS=1`) are
+   deliberately conservative and will be tuned by the M12 gold set.
+6. **Context expansion is separate from the citation quote.** A hit may carry its
+   parent/neighbours as `context`, but `Citation.quote` is always the exact
+   retrieved child text from the display form, so quotes remain verbatim.
+7. **Scope semantics are explicit.** `document_ids=None` = all READY documents;
+   a tuple = exactly those; `()` = none. Empty scope never means “all”.
+
+**Dependencies / licensing:** `faiss-cpu` (MIT) is now in `requirements.txt`.
+`sentence-transformers` (Apache-2.0), torch (BSD-3-Clause) and the local model
+weights (bge-m3 MIT, bge-reranker-v2-m3 Apache-2.0) live in the optional
+`requirements-ml.txt` because they are large and not needed for ingestion or
+lexical retrieval. The offline bundle (M11) will vendor and checksum them.
+
+**Trade-offs:** `IndexFlatIP` is exhaustive O(n) search; appropriate for a
+single-user local corpus and exact. A document-scope filter resolves allowed chunk
+ids in the ORM, which is O(corpus) per query; acceptable at this scale and
+replaceable with an id-batched selector later. FTS5 requires SQLite; other
+databases degrade to dense-only.
+
+**Rejected:** score normalization between BM25 and cosine (language-dependent,
+fragile); a silent hash embedding default (misleading); silent heuristic
+reranking (unmeasured quality); storing only child text without parent context
+(loses section context); FAISS positional ids (unsafe on deletion).
+
+---
+
 ## D-013 — Custom ORM job queue instead of Huey/django-q2
 
 **Date:** 2026-11-23 · **Status:** accepted

@@ -360,6 +360,11 @@ def _reset_document_fields(document: Document, validated: ValidatedUpload, relat
     document.last_error = ""
     document.job_id = ""
     document.indexed_at = None
+    # The replacement has not been indexed yet; stale retrieval metadata would
+    # make the UI and the job payload claim an index that no longer exists.
+    metadata = dict(document.metadata or {})
+    metadata.pop("retrieval", None)
+    document.metadata = metadata
 
 
 def _delete_old_file(file_name: str, new_name: str) -> None:
@@ -454,6 +459,15 @@ def register_upload(
         old_file_name = existing.file.name
         try:
             with transaction.atomic():
+                try:
+                    from apps.retrieval.indexing import remove_document_from_indexes
+
+                    remove_document_from_indexes(existing, strict=False)
+                except Exception:  # pragma: no cover - index cleanup must not block replacement
+                    logger.exception(
+                        "Could not clean retrieval indexes for replaced document %s",
+                        existing.pk,
+                    )
                 existing.chunks.all().delete()
                 _reset_document_fields(existing, validated, relative_path)
                 existing.version += 1

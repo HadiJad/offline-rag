@@ -1025,6 +1025,14 @@ def persist_chunks(
     """
 
     with transaction.atomic():
+        # Retrieval cleanup must see the old chunk ids before the cascade
+        # delete; otherwise FTS/FAISS rows could become unreachable orphans.
+        try:
+            from apps.retrieval.indexing import remove_document_from_indexes
+
+            remove_document_from_indexes(document, strict=False)
+        except Exception:  # pragma: no cover - cleanup must not block re-chunking
+            logger.exception("Could not clean retrieval indexes for document %s", document.pk)
         DocumentChunk.objects.filter(document=document).delete()
         ordinal = 0
         created = 0
@@ -1050,11 +1058,15 @@ def persist_chunks(
         document.status = Document.Status.EXTRACTING
         document.stage = "chunked"
         document.last_error = ""
+        document.indexed_at = None
         if progress is not None:
             document.progress = max(0, min(100, progress))
         metadata = dict(document.metadata or {})
         metadata["chunking"] = chunking.stats
         metadata["parent_chunks"] = len(chunking.parents)
+        # Old vectors/rows were removed above; do not keep a stale claim that
+        # this document is still indexed until index_document runs again.
+        metadata.pop("retrieval", None)
         document.metadata = metadata
         update_fields = [
             "chunk_count",
@@ -1062,6 +1074,7 @@ def persist_chunks(
             "stage",
             "last_error",
             "metadata",
+            "indexed_at",
             "updated_at",
         ]
         if progress is not None:

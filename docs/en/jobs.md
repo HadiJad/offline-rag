@@ -39,7 +39,7 @@ returns the existing queued/running job instead of creating duplicates.
 stateDiagram-v2
     [*] --> queued: enqueue
     queued --> running: claim (transaction)
-    running --> succeeded: extraction + chunking
+    running --> succeeded: extraction + chunking + indexing
     running --> queued: failure, attempts < max
     running --> failed: failure, attempts >= max
     queued --> canceled: user cancels queued job
@@ -51,8 +51,8 @@ stateDiagram-v2
 ### Enqueue
 
 `enqueue_ingestion(document)` sets the document to `queued`, progress 5% (upload
-weight) and creates a job with `pending_stages = ["embed", "index"]` until M7
-implements them. Multiple uploads are processed by priority, then oldest first.
+weight) and creates a job whose pending stages are `["embed", "index"]` until
+indexing succeeds. Multiple uploads are processed by priority, then oldest first.
 
 ### Claim
 
@@ -71,13 +71,17 @@ recommended, but claiming is safe against a second worker.
    lost);
 4. marks normalization complete;
 5. chunks and persists `DocumentChunk` rows in one transaction (65%);
-6. marks the job `succeeded` with stage `chunk`, records chunking statistics and
-   the pending embedding/indexing stages.
+6. builds the FTS5 lexical index and, when the local embedding model is
+   available, the FAISS dense index; progress moves through embedding (90%) to
+   indexing (100%);
+7. marks the job `succeeded` with stage `index`, records chunking statistics,
+   indexing counts/mode/warnings, clears `pending_stages`, and sets the document
+   `ready`.
 
-Progress stays at **65%** after M6 because the dense/lexical indexes do not exist
-yet. M7 continues with embedding (90%) and indexing (100%) and only then sets the
-document `ready`. This intentionally honours the rule "100% only when indexing is
-truly complete".
+Progress reaches **100%** only after both indexes are complete. If the local
+embedding model is absent the run is explicitly `lexical_only`, still completes
+at 100% with a warning; if the model exists but inference fails, the job fails
+and the document does **not** become `ready`.
 
 ### Failure and retry
 
@@ -157,7 +161,9 @@ M6 provides the data the UI needs; M10 adds the views:
 ## Tests
 
 `tests/unit/test_ingestion_jobs.py` covers weight sums/monotonicity, enqueue
-idempotence, transactional claim, successful extraction+chunking to 65%,
-automatic retry then permanent failure, user retry reset, stale recovery and
-exhaustion, worker loop, the management command, ETA calculation and payload
-labels. `tests/unit/test_ingestion_chunking.py` covers the persisted chunks.
+idempotence, transactional claim, successful extraction+chunking+indexing to
+100% and `ready`, indexing failure leaving the document not-ready, automatic
+retry then permanent failure, user retry reset, stale recovery and exhaustion,
+worker loop, the management command, ETA calculation and payload labels.
+`tests/unit/test_ingestion_chunking.py` and `test_retrieval_*.py` cover persisted
+chunks and index cleanup.

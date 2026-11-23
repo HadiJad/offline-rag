@@ -29,6 +29,8 @@ from apps.ingestion.progress import (
     progress_for,
     stage_label,
 )
+from apps.retrieval import fts
+from apps.retrieval.embeddings import EmbeddingUnavailableError, HashingEmbeddingBackend
 
 
 def upload(name: str, content: bytes, content_type: str = "text/plain"):
@@ -100,7 +102,7 @@ def test_claim_is_atomic_and_increments_attempts():
 
 
 @pytest.mark.django_db
-def test_execute_text_document_chunks_and_stops_before_indexing():
+def test_execute_text_document_indexes_and_becomes_ready():
     document = text_document()
     job = enqueue_ingestion(document)
     claimed = claim_next_job("worker-a")
@@ -110,24 +112,79 @@ def test_execute_text_document_chunks_and_stops_before_indexing():
     claimed.refresh_from_db()
     document.refresh_from_db()
     assert claimed.status == IngestionJob.Status.SUCCEEDED
-    assert claimed.progress == 65
-    assert claimed.stage == "chunk"
+    assert claimed.progress == 100
+    assert claimed.stage == "index"
     assert claimed.finished_at is not None
     assert claimed.last_error == ""
-    assert claimed.metadata["pending_stages"] == ["embed", "index"]
-    assert document.status == Document.Status.EXTRACTING
-    assert document.stage == "chunked"
-    assert document.progress == 65
+    assert claimed.metadata["pending_stages"] == []
+    assert claimed.metadata["retrieval_mode"] == "lexical_only"
+    assert document.status == Document.Status.READY
+    assert document.stage == "ready"
+    assert document.progress == 100
+    assert document.indexed_at is not None
     assert document.chunk_count > 0
     assert DocumentChunk.objects.filter(document=document).count() >= document.chunk_count
     assert document.metadata["chunking"]["child_chunks"] == document.chunk_count
+    assert document.metadata["retrieval"]["mode"] == "lexical_only"
+    assert fts.count_rows() == document.chunk_count
 
     payload = job_payload(claimed)
     assert payload["status"] == "succeeded"
-    assert payload["progress"] == 65
-    assert payload["stage_label"]["en"] == "Chunking"
+    assert payload["progress"] == 100
+    assert payload["stage_label"]["en"] == "Building indexes"
     assert payload["document"]["filename"] == document.filename
+    assert payload["document"]["status"] == "ready"
     assert payload["can_retry"] is False
+
+
+@pytest.mark.django_db
+def test_execute_text_document_with_injected_dense_backend_is_hybrid():
+    document = text_document()
+    enqueue_ingestion(document)
+    claimed = claim_next_job("worker-a")
+    backend = HashingEmbeddingBackend(64)
+    execute_job(
+        claimed,
+        extraction_options=ExtractionOptions(ocr_enabled=False),
+        embedding_backend=backend,
+    )
+
+    claimed.refresh_from_db()
+    document.refresh_from_db()
+    assert claimed.status == IngestionJob.Status.SUCCEEDED
+    assert claimed.progress == 100
+    assert claimed.metadata["retrieval_mode"] == "hybrid"
+    assert claimed.metadata["indexing"]["dense_count"] == document.chunk_count
+    assert document.metadata["retrieval"]["dense"]["model"] == backend.model_name
+    for chunk in DocumentChunk.objects.filter(document=document, is_parent=False):
+        assert chunk.embedding_id == chunk.pk
+        assert chunk.fts_rowid == chunk.pk
+
+
+@pytest.mark.django_db
+def test_indexing_failure_does_not_mark_document_ready():
+    class FailingBackend(HashingEmbeddingBackend):
+        def embed_documents(self, texts):
+            raise EmbeddingUnavailableError("simulated model failure")
+
+    document = text_document()
+    enqueue_ingestion(document)
+    claimed = claim_next_job("worker-a")
+    execute_job(
+        claimed,
+        extraction_options=ExtractionOptions(ocr_enabled=False),
+        embedding_backend=FailingBackend(32),
+    )
+
+    claimed.refresh_from_db()
+    document.refresh_from_db()
+    assert claimed.status == IngestionJob.Status.QUEUED  # automatic retry
+    assert claimed.stage == "retry"
+    assert "simulated model failure" in claimed.last_error
+    assert document.status == Document.Status.QUEUED
+    assert document.indexed_at is None
+    assert document.progress < 100
+    assert document.metadata.get("retrieval") is None
 
 
 @pytest.mark.django_db
@@ -220,7 +277,8 @@ def test_worker_loop_once_processes_one_job():
     )
     assert processed == 1
     document.refresh_from_db()
-    assert document.stage == "chunked"
+    assert document.stage == "ready"
+    assert document.status == Document.Status.READY
     assert IngestionJob.objects.get(document=document).status == IngestionJob.Status.SUCCEEDED
 
 

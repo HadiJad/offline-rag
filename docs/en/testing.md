@@ -22,10 +22,23 @@ local models, OCR binaries or generated fixtures.
 
 ## Current status
 
-Milestone 1: 5 smoke tests pass. Milestone 2 adds an extensive NLP suite
-covering every character/diacritic/ZWNJ/digit case in the specification.
-Milestone 3 adds model, content-sniffing, dedup, replace and orphan tests.
-Full suite: **209 tests pass**, lint clean.
+Full suite: **303 tests pass** (Python 3.10 venv), lint clean. Coverage now
+includes every M1–M7 area: normalization/detection/tokenization/variants,
+documents and dedup, extraction/OCR, chunking/question grouping, the durable job
+queue, and hybrid retrieval (FAISS/FTS5/RRF/reranking, scope filters, refusal,
+context expansion, index cleanup on delete/replace/re-chunk). Details per
+milestone are in [`../PROGRESS.md`](../PROGRESS.md).
+
+## Retrieval tests
+
+```bash
+.venv/bin/python -m pytest tests/unit/test_retrieval_*.py -q
+```
+
+These use the explicit `hash` embedding backend and `heuristic` reranker so the
+full hybrid path runs without downloading models. The production local backends
+are import-guarded; tests also assert that `auto` never silently selects the
+hash backend. Real-model quality is measured by the M12 evaluation harness.
 
 ## Offline test
 

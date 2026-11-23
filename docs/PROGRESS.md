@@ -1,8 +1,8 @@
 # Progress Ledger
 
 **Project:** Offline Multilingual (Persian / Arabic / English) Document-Grounded QA
-**Status:** Active development — Milestone 6 complete; Milestone 7 (retrieval) next
-**Last updated:** 2026-11-23 (session 2)
+**Status:** Active development — Milestone 7 complete; Milestone 8 (LLM backend) next
+**Last updated:** 2026-11-23 (session 3)
 **Repository root:** `/home/itman/offline-rag` (fresh repository; the pre-existing
 FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 
@@ -15,8 +15,8 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 | M3 | Document models, upload, dedup/overwrite | **DONE** | `apps/documents/models.py`, `services.py`, `signals.py`, `admin.py`, `migrations/0001_initial.py`, `tests/unit/test_documents_*.py`, `docs/en/documents.md`, `docs/fa/documents.md` | `.venv/bin/python -m pytest -q` → **209 passed**; ruff clean; tests cover content sniffing, traversal/Unicode names, identical/replace/duplicate/rename, delete and zero orphans | `Document` + `DocumentChunk`; SHA-256 + normalized filename identity |
 | M4 | Extraction (all formats) + OCR + quality scorer | **DONE** | `apps/ingestion/{types,quality,ocr,cache,store,pipeline}.py`, `extractors/`, `tests/unit/test_ingestion_*.py`, `docs/en/extraction.md`, `docs/fa/extraction.md` | `.venv/bin/python -m pytest -q` → **249 passed** (40 ingestion tests); ruff clean; pages: PDF native/text-dict/table/embedded-image OCR, DOCX/PPTX/XLSX/CSV/HTML/MD/TXT/EPUB/images; reversal repair + quality scorer; content-addressed OCR/extraction caches; per-document report | Arabic `ara.traineddata` absent locally → engine reports `ocr_missing_languages` and tests skip safely; `scripts/setup.sh` must install it |
 | M5 | Chunking + question-aware chunks | **DONE** | `apps/ingestion/chunking.py`, `tests/unit/test_ingestion_chunking.py`, `docs/en/chunking.md`, `docs/fa/chunking.md` | `.venv/bin/python -m pytest tests/unit/test_ingestion_chunking.py -q` → **15 passed**; full suite below; tests cover fa/ar/en sentence splitting, ZWNJ/harakat preservation, token caps + overlap, heading section paths, table row integrity, MCQ/true-false/fill-blank grouping (Persian digits, inline options, answer keys), numbered-list protection, parent/child links, persistence idempotence and cascade delete | Parent/child chunks; question chunks may exceed `CHUNK_MAX_TOKENS` up to `CHUNK_QUESTION_MAX_TOKENS` by design; progress 30% (no OCR) / 55% (OCR) after chunking |
-| M6 | Background jobs + progress bar | **DONE** | `apps/ingestion/models.py` (`IngestionJob`), `jobs.py`, `progress.py`, `management/commands/run_worker.py`, `migrations/0001_initial.py`, `tests/unit/test_ingestion_jobs.py`, `docs/en/jobs.md`, `docs/fa/jobs.md` | `.venv/bin/python -m pytest tests/unit/test_ingestion_jobs.py -q` → **11 passed**; full suite below; tests cover weight sums/monotonicity, enqueue idempotence, transactional claim, extraction+chunking success to 65%, automatic retry→permanent failure, user retry reset, stale recovery/exhaustion, worker loop, management command and ETA | Custom ORM queue (D-013); single worker recommended; progress stays 65% until M7 adds embed/index; worker recovers stale jobs at startup |
-| M7 | Embeddings + FAISS + FTS5 + hybrid retrieval + reranker | TODO | — | — | |
+| M6 | Background jobs + progress bar | **DONE** | `apps/ingestion/models.py` (`IngestionJob`), `jobs.py`, `progress.py`, `management/commands/run_worker.py`, `migrations/0001_initial.py`, `tests/unit/test_ingestion_jobs.py`, `docs/en/jobs.md`, `docs/fa/jobs.md` | `.venv/bin/python -m pytest tests/unit/test_ingestion_jobs.py -q` → **13 passed**; full suite below; tests cover weight sums/monotonicity, enqueue idempotence, transactional claim, extraction+chunking+indexing success to 100%/READY, indexing failure, automatic retry→permanent failure, user retry reset, stale recovery/exhaustion, worker loop, management command and ETA | Custom ORM queue (D-013); single worker recommended; M7 completed the embed/index stages so progress only reaches 100 after both indexes exist; worker recovers stale jobs at startup |
+| M7 | Embeddings + FAISS + FTS5 + hybrid retrieval + reranker | **DONE** | `apps/retrieval/{embeddings,faiss_store,fts,indexing,search,rerank,signals}.py`, `migrations/0001_initial.py`, `apps/ingestion/{jobs,progress}.py`, `apps/documents/services.py`, `scripts`-free config, `tests/unit/{retrieval_helpers,test_retrieval_*}.py`, `docs/en/retrieval.md`, `docs/fa/retrieval.md` | `.venv/bin/python -m pytest -q` → **303 passed**; `.venv/bin/ruff check .` → clean; tests cover FAISS id/scope/remove/reload/mismatch/corruption, FTS5 rowid/n-gram/scope/delete, hybrid indexing to 100%/READY, query parity (ي/ی، ك/ک، harakat، digits، ZWNJ), scope None/tuple/empty, not-found refusal, parent context with exact quotes, delete/replace/re-chunk index cleanliness, unready/parent exclusion and failing-backend non-READY | `requirements.txt` now pins `faiss-cpu`; `requirements-ml.txt` isolates optional sentence-transformers/torch; local host has no ML runtime/model so real bge-m3/bge-reranker quality is deferred to M12 (tests use explicit hash/heuristic backends); decisions in D-014 |
 | M8 | LLM backend (llama.cpp) + model management | TODO | — | — | |
 | M9 | Grounded QA + verification + exam handling + direct-model mode | TODO | — | — | |
 | M10 | UI (chat, documents, dark/light, bilingual, sources, Exit) | TODO | — | — | |
@@ -48,23 +48,33 @@ exam-question grouping (MCQ/true-false/fill-blank with fa/ar/en option labels an
 answer keys), persisted atomically into `DocumentChunk`. Milestone 6 adds a
 durable ORM-backed `IngestionJob` queue, transactional claiming, a supervised
 worker command, crash recovery, exponential retry, weighted monotonic progress
-with ETA, bilingual stage labels and JSON job payloads. The full suite passes and
-lint is clean.
+with ETA, bilingual stage labels and JSON job payloads. Milestone 7 completes the
+indexing path: the worker now embeds and indexes after chunking, and a document
+becomes `READY`/100% only after FTS5 and (when the local model exists) FAISS are
+written. Retrieval is hybrid: normalized query variants, FTS5/BM25 over
+words/stems/3–5-grams, FAISS `IndexIDMap(IndexFlatIP)` with chunk-id vectors,
+weighted RRF, local cross-encoder reranking with a no-silent-fallback policy,
+parent/neighbour context expansion, document-scope filters and a conservative
+evidence-sufficiency decision (zero-coverage guard + configurable thresholds).
+Deletion, replacement and re-chunking remove FTS rows and FAISS vectors by id.
+The full suite passes (303 tests) and lint is clean.
 
 ## NEXT ACTION
 
-Implement Milestone 7: embeddings + dense/lexical hybrid retrieval. Add an
-offline embedding backend for local BAAI/bge-m3 (lazy-loaded, mockable, no
-network), FAISS `IndexIDMap` persistence with id-based removal, SQLite FTS5
-tables over normalized words/stems/3–5-grams with BM25, document-scope filters,
-RRF fusion, local bge-reranker-v2-m3 reranking with a deterministic fallback,
-neighbor/parent context expansion under a token budget, and evidence
-sufficiency scoring. Wire embedding (90%) and indexing (100%) into the M6 job so
-a document becomes READY only after FAISS+FTS are complete; make document
-delete/replace remove FTS rows and FAISS ids atomically. Add tests for
-index/update/delete cleanliness, retrieval parity across ي/ی, ك/ک, harakat,
-digit and ZWNJ variants, scope filtering and not-found scores; update
-DECISIONS/docs/ledger and commit.
+Implement Milestone 8: local LLM backend and model management. Add an
+`LLMBackend` interface in `apps/llm` with a primary `llama-cpp-python` GGUF
+backend (lazy load, configurable profile/path/context/threads/GPU layers,
+`temperature=0`, stop/cancel, token streaming, no network), an explicit
+unavailable state when llama-cpp or the model file is missing, and a factory
+driven by `LLM_BACKEND`/`LLM_PROFILE`. Add profile→file resolution
+(`LLM_MODEL_PATH` override; `small|medium|large` defaults under `MODELS_DIR`),
+GGUF metadata/size inspection and a health/readiness check the UI can show.
+Keep downloads in M11: M8 manages already-present local files and documents
+expected filenames/checksums in `models/README.md`. Add tests with a fake
+backend and monkeypatched llama_cpp: deterministic factory/profile resolution,
+prompt formatting hook, streaming chunks, stop/cancel, missing-model errors,
+context accounting and no network access. Update DECISIONS (backend
+choice/licence), bilingual docs and PROGRESS, then commit.
 
 ## Known issues / deviations
 
@@ -84,9 +94,24 @@ DECISIONS/docs/ledger and commit.
 - `normalize_search` deliberately does **not** globally equate `می خواهم` with
   `میخواهم` (the standalone word `می` can mean “wine”). Query variants provide
   the equivalence; see D-010.
+- **Session 3 discrepancy:** the working tree already contained a complete,
+  passing (303 tests) but uncommitted M7 implementation while the ledger still
+  marked M7 TODO. It was reviewed, linted, documented, wired into requirements
+  and the ledger, and committed rather than rewritten.
+- `sentence-transformers`, torch, bge-m3 and bge-reranker-v2-m3 are **not
+  installed** on this host. Dense/reranker tests use the explicit `hash`/
+  `heuristic` backends; production local-path loading is import-guarded and its
+  quality will be measured in M12. The app explicitly runs `lexical_only`
+  without them (never silently hashes).
+- `RETRIEVAL_CONFIDENCE_THRESHOLD` (0.35) and `RETRIEVAL_MIN_COVERAGE` (0.30) are
+  conservative initial values; M12 must tune them on the gold set and record
+  recall/refusal trade-offs.
 - Document replacement deletes the old file after the DB commit; a crash in the
   tiny window between commit and unlink could leave an unreferenced old file.
   `clear_temp_uploads()` and a future orphan-sweep command handle abandoned
   files; normal replace/delete paths are tested to leave none.
-- FTS5/FAISS cleanup hooks are not wired yet (they do not exist until M7);
-  `DocumentChunk` cascade already guarantees DB chunk removal.
+- FTS5/FAISS cleanup is now wired for delete (`pre_delete`), upload replacement
+  and re-chunking; tests assert zero orphaned rows/vectors. A crash between the
+  FTS write and FAISS write during indexing can leave a partially indexed
+  document; the job fails/stays non-READY and a re-index performs id-based
+  cleanup first.

@@ -179,9 +179,23 @@ class ProgressTracker:
 
 
 def job_payload(job: IngestionJob) -> dict[str, object]:
-    """Stable JSON payload for polling/SSE endpoints (M10)."""
+    """Stable JSON payload for polling/SSE endpoints (M10).
+
+    ``retrieval_mode`` and ``indexing`` let the UI explain a degraded
+    ``lexical_only`` run and show the local model/vector counts without reading
+    document metadata directly.  All values are JSON-serialisable.
+    """
 
     document = job.document
+    metadata = job.metadata if isinstance(job.metadata, dict) else {}
+    indexing = metadata.get("indexing")
+    if not isinstance(indexing, dict):
+        indexing = {}
+    retrieval = (document.metadata or {}).get("retrieval")
+    if not isinstance(retrieval, dict):
+        retrieval = {}
+    mode = indexing.get("mode") or retrieval.get("mode") or ""
+    warnings = indexing.get("warnings") or retrieval.get("warnings") or []
     return {
         "id": job.pk,
         "document_id": job.document_id,
@@ -198,6 +212,9 @@ def job_payload(job: IngestionJob) -> dict[str, object]:
         "created_at": job.created_at.isoformat() if job.created_at else None,
         "started_at": job.started_at.isoformat() if job.started_at else None,
         "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+        "retrieval_mode": mode,
+        "indexing": indexing,
+        "indexing_warnings": [str(item) for item in warnings],
         "document": {
             "filename": document.filename,
             "status": document.status,
@@ -206,6 +223,9 @@ def job_payload(job: IngestionJob) -> dict[str, object]:
             "page_count": document.page_count,
             "chunk_count": document.chunk_count,
             "language": document.language,
+            "indexed_at": (
+                document.indexed_at.isoformat() if document.indexed_at else None
+            ),
         },
     }
 

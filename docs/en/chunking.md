@@ -121,8 +121,8 @@ two or more children get a **parent** chunk:
 - page/offset range covers all children.
 
 Single-child sections have no parent; their child is directly usable and
-neighbour expansion covers the rest. Retrieval (M7) expands a hit to its parent
-within a token budget.
+neighbour expansion covers the rest. Retrieval expands a hit to its parent
+within a token budget (`RETRIEVAL_CONTEXT_MAX_TOKENS`).
 
 ## Token counting
 
@@ -151,8 +151,9 @@ chunking statistics for reproducibility.
 6. sets stage `chunked` and stage progress (extraction 25/50 + chunking 5).
 
 Re-chunking is therefore idempotent: it replaces rows instead of appending.
-Deleting a document cascades all chunks. FTS/FAISS rows are added in M7 and will
-use the same replace/delete boundary.
+Deleting a document cascades all chunks. `persist_chunks()` removes FTS rows and
+FAISS vectors for the chunks it replaces before inserting new ones, so the
+replace/delete boundary leaves no orphaned retrieval data (tested).
 
 Every `DocumentChunk` stores display text, loose normalized search text and strict
 search text (see the NLP chapter), so citations use the faithful original while

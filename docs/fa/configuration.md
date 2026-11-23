@@ -25,9 +25,26 @@
 | `LLM_GPU_LAYERS` | `0` | لایه‌های روی GPU؛ صفر = CPU |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | پوشهٔ مدل امبدینگ محلی |
 | `RERANKER_MODEL_PATH` | `./models/bge-reranker-v2-m3` | پوشهٔ رتبه‌بند محلی |
+| `RETRIEVAL_EMBEDDING_BACKEND` | `auto` | `auto`، `local`، `hash` (توسعه/آزمون) یا `disabled`؛ `auto` هرگز hash نمی‌شود |
+| `RETRIEVAL_RERANKER_BACKEND` | `auto` | `auto`، `local`، `heuristic` (آزمون) یا `disabled` |
+| `RETRIEVAL_DEVICE` | `cpu` | دستگاه امبدینگ/رتبه‌بند: `cpu`، `cuda`، `mps` |
+| `RETRIEVAL_EMBEDDING_BATCH_SIZE` | `16` | تعداد سند در هر دستهٔ امبدینگ |
+| `RETRIEVAL_RERANKER_BATCH_SIZE` | `16` | اندازهٔ دستهٔ رتبه‌بند |
+| `RETRIEVAL_RERANKER_MAX_LENGTH` | `1024` | حداکثر طول دنبالهٔ رتبه‌بند |
+| `RETRIEVAL_FAISS_INDEX_PATH` | `./data/indexes/faiss/chunks.faiss` | فایل نمایهٔ برداری (فایل کنارِ/قفل در همین مسیر) |
+| `RETRIEVAL_HASH_DIMENSION` | `384` | ابعاد بک‌اند صریح `hash` برای توسعه |
 | `RETRIEVAL_TOP_K` | `20` | تعداد نامزدهای برداری/واژگانی |
 | `RETRIEVAL_RERANK_TOP_K` | `8` | قطعه‌های باقی‌مانده پس از رتبه‌بندی |
-| `RETRIEVAL_MIN_SCORE` | `0.0` | آستانهٔ کفایت شواهد (تنظیم در گام ۱۲) |
+| `RETRIEVAL_RERANK_CANDIDATES` | `40` | حداکثر قطعه‌های امتیازگرفته از رتبه‌بند |
+| `RETRIEVAL_MIN_SCORE` | `0.0` | حذف نامزدهای برداری با شباهت کسینوسی کمتر از این مقدار |
+| `RETRIEVAL_RRF_K` | `60` | ثابت ادغام رتبهٔ متقابل |
+| `RETRIEVAL_DENSE_WEIGHT` | `1.0` | وزن رتبه‌های برداری در RRF |
+| `RETRIEVAL_LEXICAL_WEIGHT` | `1.0` | وزن رتبه‌های واژگانی در RRF |
+| `RETRIEVAL_MAX_QUERY_VARIANTS` | `12` | حداکثر گونه‌های نرمال‌شدهٔ پرسش |
+| `RETRIEVAL_MIN_COVERAGE` | `0.30` | حداقل پوشش واژه‌های پرسش در قطعهٔ نخست |
+| `RETRIEVAL_CONFIDENCE_THRESHOLD` | `0.35` | حداقل اطمینان شواهد (تنظیم در گام ۱۲) |
+| `RETRIEVAL_MIN_HITS` | `1` | حداقل نتایج برای کفایت شواهد |
+| `RETRIEVAL_CONTEXT_MAX_TOKENS` | `3000` | بودجهٔ کل زمینهٔ والد/همسایه |
 | `CHUNK_TARGET_TOKENS` | `500` | اندازهٔ هدف قطعه بر حسب توکن امبدینگ |
 | `CHUNK_MAX_TOKENS` | `650` | حداکثر سخت پیش از شروع قطعهٔ جدید |
 | `CHUNK_MIN_TOKENS` | `60` | ادغام قطعه‌های کوچک‌تر در صورت امکان |

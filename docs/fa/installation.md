@@ -16,15 +16,19 @@ cd offline-rag
 python3.10 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
+# اختیاری ولی توصیه‌شده برای بازیابی برداری/رتبه‌بندی (دانلود حجیم torch):
+pip install -r requirements-ml.txt
 cp .env.example .env
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8000
 ```
 
-اسکریپت کامل `scripts/setup.sh` (بررسی وابستگی‌های سیستم، بررسی مدل‌ها،
-مهاجرت‌ها) و `scripts/download_models.sh` در گام ۱۱ ارائه می‌شوند. تا آن زمان
-فقط اسکلت جنگو قابل اجراست؛ وابستگی‌های استخراج و مدل در گام‌های مربوطه
-افزوده می‌شوند.
+بدون `requirements-ml.txt` (یا بدون پوشه‌های مدل محلی) برنامه در حالت صریح
+«فقط واژگانی» اجرا می‌شود. اسکریپت کامل `scripts/setup.sh` و
+`scripts/download_models.sh` در گام ۱۱ ارائه می‌شوند؛ تا آن زمان برنامهٔ جنگو،
+استخراج و بازیابی واژگانی قابل اجرا هستند. `requirements.txt` شامل `faiss-cpu`
+است؛ runtime یادگیری ماشین به‌دلیل حجم زیاد و اختیاری بودن در
+`requirements-ml.txt` جدا شده است.
 
 ## نصب در محیط ایزوله (بدون اینترنت)
 

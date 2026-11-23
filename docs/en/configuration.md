@@ -25,9 +25,26 @@ environment wins). Defaults are safe for a local single-user install.
 | `LLM_GPU_LAYERS` | `0` | Layers offloaded to GPU; 0 = CPU |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | Local embedding model directory |
 | `RERANKER_MODEL_PATH` | `./models/bge-reranker-v2-m3` | Local reranker directory |
+| `RETRIEVAL_EMBEDDING_BACKEND` | `auto` | `auto`, `local`, `hash` (dev/tests) or `disabled`; `auto` never hashes |
+| `RETRIEVAL_RERANKER_BACKEND` | `auto` | `auto`, `local`, `heuristic` (tests) or `disabled` |
+| `RETRIEVAL_DEVICE` | `cpu` | Embedding/reranker device: `cpu`, `cuda`, `mps` |
+| `RETRIEVAL_EMBEDDING_BATCH_SIZE` | `16` | Documents per embedding batch |
+| `RETRIEVAL_RERANKER_BATCH_SIZE` | `16` | Reranker batch size |
+| `RETRIEVAL_RERANKER_MAX_LENGTH` | `1024` | Reranker maximum sequence length |
+| `RETRIEVAL_FAISS_INDEX_PATH` | `./data/indexes/faiss/chunks.faiss` | Dense index file (sidecar/lock beside it) |
+| `RETRIEVAL_HASH_DIMENSION` | `384` | Dimension of the explicit dev `hash` backend |
 | `RETRIEVAL_TOP_K` | `20` | Dense/lexical candidate count |
 | `RETRIEVAL_RERANK_TOP_K` | `8` | Chunks kept after reranking |
-| `RETRIEVAL_MIN_SCORE` | `0.0` | Evidence sufficiency threshold (tuned in M12) |
+| `RETRIEVAL_RERANK_CANDIDATES` | `40` | Maximum chunks scored by the reranker |
+| `RETRIEVAL_MIN_SCORE` | `0.0` | Drop dense candidates below this cosine score |
+| `RETRIEVAL_RRF_K` | `60` | Reciprocal Rank Fusion constant |
+| `RETRIEVAL_DENSE_WEIGHT` | `1.0` | RRF weight for dense ranks |
+| `RETRIEVAL_LEXICAL_WEIGHT` | `1.0` | RRF weight for lexical ranks |
+| `RETRIEVAL_MAX_QUERY_VARIANTS` | `12` | Maximum normalized query variants |
+| `RETRIEVAL_MIN_COVERAGE` | `0.30` | Minimum top-chunk query-term coverage |
+| `RETRIEVAL_CONFIDENCE_THRESHOLD` | `0.35` | Minimum evidence confidence (tuned in M12) |
+| `RETRIEVAL_MIN_HITS` | `1` | Minimum hits for sufficient evidence |
+| `RETRIEVAL_CONTEXT_MAX_TOKENS` | `3000` | Total parent/neighbour context budget |
 | `CHUNK_TARGET_TOKENS` | `500` | Target chunk size in embedding tokens |
 | `CHUNK_MAX_TOKENS` | `650` | Hard maximum before starting a new chunk |
 | `CHUNK_MIN_TOKENS` | `60` | Merge tiny chunks below this when possible |

@@ -4,10 +4,9 @@ The queue is a normal Django model, so a job survives a process crash and can be
 inspected from the UI.  Exactly one worker is recommended for SQLite; claiming is
 still transactional so a second worker cannot pick the same queued row.
 
-Execution currently runs extraction and chunking (M4/M5).  Embedding and
-indexing handlers are added in M7; until then a successful job stops at stage
-``chunk`` with progress 65 and records the pending stages, so progress never
-reaches 100 before the indexes exist.
+Execution runs extraction, chunking, embeddings and both indexes.  A document
+becomes ``READY`` and progress 100 only after FTS5 and (when the local model is
+available) FAISS writes have completed.
 """
 
 from __future__ import annotations
@@ -31,6 +30,9 @@ from apps.ingestion.models import IngestionJob
 from apps.ingestion.ocr import OCREngine
 from apps.ingestion.pipeline import run_extraction
 from apps.ingestion.progress import ProgressTracker, progress_for
+from apps.retrieval.embeddings import EmbeddingBackend
+from apps.retrieval.faiss_store import FaissChunkStore
+from apps.retrieval.indexing import IndexingResult, index_document
 
 logger = logging.getLogger(__name__)
 
@@ -168,18 +170,25 @@ def _sync_tracker_progress(tracker: ProgressTracker, document: Document) -> None
     tracker.progress = max(tracker.progress, int(document.progress or 0))
 
 
-def _mark_succeeded(job: IngestionJob, document: Document, chunking_stats: dict[str, Any]) -> None:
+def _mark_succeeded(
+    job: IngestionJob,
+    document: Document,
+    chunking_stats: dict[str, Any],
+    indexing: IndexingResult,
+) -> None:
     now = timezone.now()
     job.status = IngestionJob.Status.SUCCEEDED
-    job.progress = progress_for("chunk")
-    job.stage = "chunk"
+    job.progress = progress_for("index")
+    job.stage = "index"
     job.eta_seconds = 0
     job.heartbeat_at = now
     job.finished_at = now
     job.last_error = ""
     metadata = dict(job.metadata or {})
-    metadata["pending_stages"] = list(PENDING_STAGES)
+    metadata["pending_stages"] = []
     metadata["chunking"] = chunking_stats
+    metadata["indexing"] = indexing.as_dict()
+    metadata["retrieval_mode"] = indexing.mode
     job.metadata = metadata
     job.save(
         update_fields=[
@@ -194,12 +203,19 @@ def _mark_succeeded(job: IngestionJob, document: Document, chunking_stats: dict[
             "updated_at",
         ]
     )
-    document.status = Document.Status.EXTRACTING
-    document.stage = "chunked"
-    document.progress = job.progress
+    document.status = Document.Status.READY
+    document.stage = "ready"
+    document.progress = 100
     document.last_error = ""
     document.save(
-        update_fields=["status", "stage", "progress", "last_error", "updated_at"]
+        update_fields=[
+            "status",
+            "stage",
+            "progress",
+            "last_error",
+            "indexed_at",
+            "updated_at",
+        ]
     )
 
 
@@ -276,9 +292,12 @@ def execute_job(
     ocr_engine: OCREngine | None = None,
     chunking_options: ChunkingOptions | None = None,
     counter: TokenCounter | None = None,
+    embedding_backend: EmbeddingBackend | None = None,
+    faiss_store: FaissChunkStore | None = None,
+    use_dense: bool = True,
     use_cache: bool = True,
 ) -> IngestionJob:
-    """Run extraction + chunking for a claimed job; never raises job errors."""
+    """Run extraction, chunking, embedding and indexing for a claimed job."""
 
     document = job.document
     tracker = ProgressTracker(job)
@@ -306,11 +325,25 @@ def execute_job(
             counter=counter,
             progress=progress_for("chunk"),
         )
-        _mark_succeeded(job, document, chunking.stats)
+        tracker.complete("chunk", message="chunking complete")
+
+        def indexing_progress(stage: str, fraction: float) -> None:
+            if stage in {"embed", "index"}:
+                tracker.update(stage, fraction)
+
+        indexing = index_document(
+            document,
+            embedding_backend=embedding_backend,
+            faiss_store=faiss_store,
+            use_dense=use_dense,
+            progress_callback=indexing_progress,
+        )
+        _mark_succeeded(job, document, chunking.stats, indexing)
         logger.info(
-            "Job %s succeeded: %s chunks, progress %s%%",
+            "Job %s succeeded: %s chunks, %s mode, progress %s%%",
             job.pk,
             len(chunking.children),
+            indexing.mode,
             job.progress,
         )
     except JobCanceled:
@@ -328,6 +361,9 @@ def process_next_job(
     ocr_engine: OCREngine | None = None,
     chunking_options: ChunkingOptions | None = None,
     counter: TokenCounter | None = None,
+    embedding_backend: EmbeddingBackend | None = None,
+    faiss_store: FaissChunkStore | None = None,
+    use_dense: bool = True,
     use_cache: bool = True,
 ) -> IngestionJob | None:
     job = claim_next_job(worker_id)
@@ -339,6 +375,9 @@ def process_next_job(
         ocr_engine=ocr_engine,
         chunking_options=chunking_options,
         counter=counter,
+        embedding_backend=embedding_backend,
+        faiss_store=faiss_store,
+        use_dense=use_dense,
         use_cache=use_cache,
     )
 
@@ -499,6 +538,9 @@ def worker_loop(
     ocr_engine: OCREngine | None = None,
     chunking_options: ChunkingOptions | None = None,
     counter: TokenCounter | None = None,
+    embedding_backend: EmbeddingBackend | None = None,
+    faiss_store: FaissChunkStore | None = None,
+    use_dense: bool = True,
     use_cache: bool = True,
 ) -> int:
     """Poll and execute jobs until stopped/empty. Returns jobs processed."""
@@ -522,6 +564,9 @@ def worker_loop(
             ocr_engine=ocr_engine,
             chunking_options=chunking_options,
             counter=counter,
+            embedding_backend=embedding_backend,
+            faiss_store=faiss_store,
+            use_dense=use_dense,
             use_cache=use_cache,
         )
         if job is None:

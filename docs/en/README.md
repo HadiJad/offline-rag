@@ -10,18 +10,18 @@ in sync with `docs/fa/` and with the code.
 - [Extraction and OCR](extraction.md) — formats, quality scoring, reversal repair, OCR
 - [Chunking](chunking.md) — parent/child chunks, overlap, exam-question integrity
 - [Background jobs](jobs.md) — durable queue, worker, progress, retries, recovery
+- [Retrieval and reranking](retrieval.md) — FTS5, FAISS, RRF, confidence, context
 - [Installation](installation.md) — online setup and air-gapped bundle
 - [Configuration](configuration.md) — every environment variable
 - [Persian/Arabic NLP](nlp.md) — normalization rules and rationale
 - [Testing and evaluation](testing.md) — test suites and eval harness
 - [Troubleshooting](troubleshooting.md) — common local issues
 
-Additional chapters (data model, ingestion pipeline, chunking, retrieval,
-prompts, exam handling, “how to modify X”, limitations) are added in the
-milestone that implements them.
+Additional chapters (data model, ingestion pipeline, prompts, exam handling,
+“how to modify X”, limitations) are added in the milestone that implements them.
 
 ## Status
 
-Milestones 1–6 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
-chunking, background jobs) are complete. See [`../PROGRESS.md`](../PROGRESS.md)
-for the authoritative ledger.
+Milestones 1–7 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
+chunking, background jobs, hybrid retrieval) are complete. See
+[`../PROGRESS.md`](../PROGRESS.md) for the authoritative ledger.

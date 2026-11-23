@@ -1,0 +1,17 @@
+# Optional local ML runtime for dense retrieval and cross-encoder reranking.
+#
+# The application installs and runs without these packages: document ingestion,
+# FTS5/BM25 retrieval and the full UI work in lexical-only mode.  Install this
+# file (and provide the local model directories listed in .env) to enable
+# BAAI/bge-m3 embeddings and BAAI/bge-reranker-v2-m3.
+#
+# Everything is loaded from local paths with `local_files_only=True`; no model
+# is fetched at runtime.  `scripts/download_models.sh` (M11) prepares the
+# directories and `scripts/build_offline_bundle.sh` must run `pip download`
+# against this file so an air-gapped machine can install torch + sentence
+# transformers without network access.
+sentence-transformers==6.3.0
+
+# torch is resolved transitively by sentence-transformers.  On CPU-only hosts
+# prefer the CPU wheel from the PyTorch index when building the offline bundle:
+#   pip download -r requirements-ml.txt --extra-index-url https://download.pytorch.org/whl/cpu
