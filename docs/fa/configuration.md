@@ -29,7 +29,13 @@
 | `RETRIEVAL_RERANK_TOP_K` | `8` | قطعه‌های باقی‌مانده پس از رتبه‌بندی |
 | `RETRIEVAL_MIN_SCORE` | `0.0` | آستانهٔ کفایت شواهد (تنظیم در گام ۱۲) |
 | `CHUNK_TARGET_TOKENS` | `500` | اندازهٔ هدف قطعه بر حسب توکن امبدینگ |
+| `CHUNK_MAX_TOKENS` | `650` | حداکثر سخت پیش از شروع قطعهٔ جدید |
+| `CHUNK_MIN_TOKENS` | `60` | ادغام قطعه‌های کوچک‌تر در صورت امکان |
 | `CHUNK_OVERLAP_RATIO` | `0.12` | نسبت هم‌پوشانی |
+| `CHUNK_PARENT_TARGET_TOKENS` | `1400` | حداکثر اندازهٔ بخش والد |
+| `CHUNK_QUESTION_MAX_TOKENS` | `1200` | کران یکپارچگی پرسش+گزینه‌ها |
+| `CHUNK_INCLUDE_HEADINGS` | `1` | نگه‌داشتن قطعه‌های سرتیتر مستقل |
+| `CHUNK_TOKENIZER_PATH` | خالی | پوشهٔ اختیاری توکنایزر محلی |
 | `OCR_LANGUAGES` | `fas+ara+eng` | رشتهٔ زبان Tesseract |
 | `OCR_DPI` | `300` | DPI رستر کردن صفحات اسکن‌شده |
 | `OCR_MIN_CONFIDENCE` | `55` | پایین‌تر از این مقدار، OCR کم‌اطمینان علامت می‌خورد |

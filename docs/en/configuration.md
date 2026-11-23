@@ -29,7 +29,13 @@ environment wins). Defaults are safe for a local single-user install.
 | `RETRIEVAL_RERANK_TOP_K` | `8` | Chunks kept after reranking |
 | `RETRIEVAL_MIN_SCORE` | `0.0` | Evidence sufficiency threshold (tuned in M12) |
 | `CHUNK_TARGET_TOKENS` | `500` | Target chunk size in embedding tokens |
+| `CHUNK_MAX_TOKENS` | `650` | Hard maximum before starting a new chunk |
+| `CHUNK_MIN_TOKENS` | `60` | Merge tiny chunks below this when possible |
 | `CHUNK_OVERLAP_RATIO` | `0.12` | Overlap fraction |
+| `CHUNK_PARENT_TARGET_TOKENS` | `1400` | Maximum parent-section size |
+| `CHUNK_QUESTION_MAX_TOKENS` | `1200` | Question+options integrity bound |
+| `CHUNK_INCLUDE_HEADINGS` | `1` | Keep standalone heading chunks |
+| `CHUNK_TOKENIZER_PATH` | empty | Optional local tokenizer directory |
 | `OCR_LANGUAGES` | `fas+ara+eng` | Tesseract language string |
 | `OCR_DPI` | `300` | Rasterization DPI for scanned pages |
 | `OCR_MIN_CONFIDENCE` | `55` | Below this, flag low-confidence OCR |

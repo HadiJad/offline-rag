@@ -1,8 +1,8 @@
 # Progress Ledger
 
 **Project:** Offline Multilingual (Persian / Arabic / English) Document-Grounded QA
-**Status:** Active development — Milestone 4 complete; Milestone 5 (chunking) next
-**Last updated:** 2026-11-21 (session 2)
+**Status:** Active development — Milestone 5 complete; Milestone 6 (jobs/progress) next
+**Last updated:** 2026-11-23 (session 2)
 **Repository root:** `/home/itman/offline-rag` (fresh repository; the pre-existing
 FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 
@@ -14,7 +14,7 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 | M2 | `apps/nlp`: normalization, offsets, language detection, tokenization, variants + tests | **DONE** | `apps/nlp/{constants,normalize,language,tokenize,variants}.py`, `apps/nlp/README.md`, `tests/unit/test_nlp_*.py`, `docs/en/nlp.md`, `docs/fa/nlp.md` | `.venv/bin/python -m pytest -q` → **173 passed**; `.venv/bin/ruff check .` → clean; acceptance-pair test covers ي/ی, ك/ک, harakat, digits, ZWNJ | Display + loose/strict search forms with char-level source offsets; idempotent normalization |
 | M3 | Document models, upload, dedup/overwrite | **DONE** | `apps/documents/models.py`, `services.py`, `signals.py`, `admin.py`, `migrations/0001_initial.py`, `tests/unit/test_documents_*.py`, `docs/en/documents.md`, `docs/fa/documents.md` | `.venv/bin/python -m pytest -q` → **209 passed**; ruff clean; tests cover content sniffing, traversal/Unicode names, identical/replace/duplicate/rename, delete and zero orphans | `Document` + `DocumentChunk`; SHA-256 + normalized filename identity |
 | M4 | Extraction (all formats) + OCR + quality scorer | **DONE** | `apps/ingestion/{types,quality,ocr,cache,store,pipeline}.py`, `extractors/`, `tests/unit/test_ingestion_*.py`, `docs/en/extraction.md`, `docs/fa/extraction.md` | `.venv/bin/python -m pytest -q` → **249 passed** (40 ingestion tests); ruff clean; pages: PDF native/text-dict/table/embedded-image OCR, DOCX/PPTX/XLSX/CSV/HTML/MD/TXT/EPUB/images; reversal repair + quality scorer; content-addressed OCR/extraction caches; per-document report | Arabic `ara.traineddata` absent locally → engine reports `ocr_missing_languages` and tests skip safely; `scripts/setup.sh` must install it |
-| M5 | Chunking + question-aware chunks | TODO | — | — | Next milestone |
+| M5 | Chunking + question-aware chunks | **DONE** | `apps/ingestion/chunking.py`, `tests/unit/test_ingestion_chunking.py`, `docs/en/chunking.md`, `docs/fa/chunking.md` | `.venv/bin/python -m pytest tests/unit/test_ingestion_chunking.py -q` → **15 passed**; full suite below; tests cover fa/ar/en sentence splitting, ZWNJ/harakat preservation, token caps + overlap, heading section paths, table row integrity, MCQ/true-false/fill-blank grouping (Persian digits, inline options, answer keys), numbered-list protection, parent/child links, persistence idempotence and cascade delete | Parent/child chunks; question chunks may exceed `CHUNK_MAX_TOKENS` up to `CHUNK_QUESTION_MAX_TOKENS` by design; progress 30% (no OCR) / 55% (OCR) after chunking |
 | M6 | Background jobs + progress bar | TODO | — | — | |
 | M7 | Embeddings + FAISS + FTS5 + hybrid retrieval + reranker | TODO | — | — | |
 | M8 | LLM backend (llama.cpp) + model management | TODO | — | — | |
@@ -39,17 +39,25 @@ Milestone 3 is complete: `Document`/`DocumentChunk` models, content-sniffed
 uploads (PDF, Office ZIP containers, EPUB, HTML, CSV, text, images), streaming
 to disk with SHA-256, Unicode-safe filenames, size/type validation, normalized
 filename + hash identity, atomic replacement with versioning, duplicate-content
-detection with optional rename, and delete that removes files and chunks. The
-full suite (209 tests) passes and lint is clean.
+detection with optional rename, and delete that removes files and chunks.
+Milestone 4 adds per-format extraction, PDF quality scoring with reversal repair,
+Tesseract OCR with preprocessing/confidence/caching, and per-document extraction
+reports. Milestone 5 adds structure-aware chunking with sentence segmentation,
+token caps, overlap, table-row integrity, parent/child section chunks and
+exam-question grouping (MCQ/true-false/fill-blank with fa/ar/en option labels and
+answer keys), persisted atomically into `DocumentChunk`. The full suite passes
+and lint is clean.
 
 ## NEXT ACTION
 
-Implement Milestone 5: structure-aware, token-aware chunking in
-`apps/ingestion/chunking.py` with parent–child chunks, fa/ar/en sentence
-segmentation, table/list/question preservation, exam-question grouping
-(numbered/lettered options in fa/ar/en), content hashes, and persistence into
-`DocumentChunk` (display + normalized + strict text, page range, section path,
-offsets). Add tests and bilingual chunking docs, update this ledger, and commit.
+Implement Milestone 6: a DB-backed, restart-safe background job queue and live
+progress. Choose Huey+SQLite or django-q2 ORM (record the choice in
+DECISIONS.md), add ingestion job models, a supervised worker command, weighted
+stage progress (upload 5 / extraction 20 / OCR 30 / cleaning 5 / chunking 5 /
+embedding 25 / indexing 10) with ETA, retry/failure states, and SSE/polling
+endpoints' backend half. Wire extraction + chunking into one resumable job,
+add tests for enqueue/claim/retry/restart and progress monotonicity, update the
+ledger/docs, and commit.
 
 ## Known issues / deviations
 
