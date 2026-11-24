@@ -27,6 +27,7 @@ when building an offline bundle. It is updated as components are integrated.
 | Vazirmatn font | latest | OFL-1.1 | Persian UI font |
 | Noto Naskh Arabic | latest | OFL-1.1 | Arabic UI font |
 | HTMX (if used) | current | BSD-2-Clause | Vendored frontend |
+| Sample documents (`samples/`, `tests/eval/gold_set.json`) | repository | CC0-1.0 | Original demo/evaluation text; no third-party content |
 
 **PyMuPDF licensing note:** PyMuPDF is AGPL-3.0. For an MIT project, either
 comply with AGPL for the combined distribution or obtain a commercial license.

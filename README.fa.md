@@ -6,9 +6,10 @@
 انگلیسی را نرمال‌سازی می‌کند، قطعه‌بندی و نمایه‌سازی می‌کند و به پرسش‌ها با
 ارجاع به متن اصلی پاسخ می‌دهد.
 
-> **وضعیت:** گام‌های ۱ تا ۱۲ (اسکلت تا پرسش‌وپاسخ مستندمحور، راستی‌آزمایی،
-> پرسش‌های امتحانی، رابط وب دوزبانه، اسکریپت‌های چرخهٔ عمر/تحویل آفلاین و سنجهٔ
-> ارزیابی/تنظیم) کامل شده‌اند. دفتر پیشرفت زنده: [`docs/PROGRESS.md`](docs/PROGRESS.md)
+> **وضعیت:** همهٔ گام‌های ۱ تا ۱۳ کامل شده‌اند (اسکلت تا پرسش‌وپاسخ مستندمحور،
+> راستی‌آزمایی، پرسش‌های امتحانی، رابط وب دوزبانه، اسکریپت‌های چرخهٔ عمر/تحویل
+> آفلاین، سنجهٔ ارزیابی/تنظیم و مستندات کامل دوزبانه همراه با آماده‌سازی گیت‌هاب).
+> دفتر پیشرفت زنده: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 
 ## اصول
 
@@ -54,10 +55,29 @@ python manage.py llm_status           # بررسی مدل محلی در صورت
 
 دکمهٔ خروج به فایل PID ناظر که `scripts/run.sh` می‌نویسد نیاز دارد.
 
+## آزمون و ارزیابی
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/ruff check .
+.venv/bin/python manage.py check
+.venv/bin/python manage.py makemigrations --check --dry-run
+.venv/bin/python scripts/eval.py --check   # سنجه‌ها؛ در صورت افت، خطا برمی‌گرداند
+```
+
+مجموعهٔ پیش‌فرض آفلاین و بدون مدل است. برای سنجش وزن‌های واقعی محلی
+`scripts/eval.py --embedding auto --reranker auto --llm auto` را اجرا کنید.
+نگهبان سوکت در `tests/integration/test_offline_network.py` در صورت تلاش برنامه
+برای اتصال بیرونی، آزمون را شکست می‌دهد. اسناد و پرسش‌های آمادهٔ نمایش در
+[`samples/`](samples/) هستند.
+
 ## مستندات
 
 - انگلیسی: [`docs/en/`](docs/en/)
 - فارسی: [`docs/fa/`](docs/fa/)
+- آزمون و ارزیابی: [`docs/en/testing.md`](docs/en/testing.md) · [`docs/fa/testing.md`](docs/fa/testing.md)
+- پیکربندی: [`docs/en/configuration.md`](docs/en/configuration.md) · [`docs/fa/configuration.md`](docs/fa/configuration.md)
+- سیاست امنیتی: [`SECURITY.md`](SECURITY.md)
 - تصمیم‌ها: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - دفتر پیشرفت: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 

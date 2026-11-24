@@ -1,0 +1,11 @@
+Overview
+
+The local application uses HTTP caching to avoid repeated work. هدر Cache-Control تعیین می‌کند که مرورگر چه مدت یک پاسخ را نگه دارد.
+
+Safety
+
+Set `Cache-Control: no-store` for private answers. برای پاسخ‌های حاوی سند کاربر، هیچ‌گاه پاسخ را در کش عمومی ذخیره نکنید.
+
+Offline
+
+The server binds to 127.0.0.1 and makes no outbound network requests at runtime. اجرای برنامه به اینترنت نیاز ندارد.

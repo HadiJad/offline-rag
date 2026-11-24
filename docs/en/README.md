@@ -6,6 +6,8 @@ in sync with `docs/fa/` and with the code.
 ## Contents
 
 - [Architecture](architecture.md) — components, data flow, Mermaid diagram
+- [Data model](data-model.md) — Django models, indexes, deletion guarantees
+- [Ingestion pipeline](ingestion.md) — end-to-end upload → extraction → indexing, progress, recovery
 - [Documents and uploads](documents.md) — identity, dedup, sniffing, atomic replace
 - [Extraction and OCR](extraction.md) — formats, quality scoring, reversal repair, OCR
 - [Chunking](chunking.md) — parent/child chunks, overlap, exam-question integrity
@@ -18,16 +20,16 @@ in sync with `docs/fa/` and with the code.
 - [Installation](installation.md) — online setup and air-gapped bundle
 - [Configuration](configuration.md) — every environment variable
 - [Persian/Arabic NLP](nlp.md) — normalization rules and rationale
-- [Testing and evaluation](testing.md) — test suites and eval harness
+- [Testing and evaluation](testing.md) — test suites, eval harness, offline guard
+- [How to modify the system](customization.md) — formats, LLM/embeddings/OCR, chunking, languages, prompts
+- [Security and privacy](security.md) — offline guarantees, binding, Exit endpoint, uploads
 - [Troubleshooting](troubleshooting.md) — common local issues
-
-Additional chapters (data model, ingestion pipeline, “how to modify X”,
-limitations) are added in the milestone that implements them.
+- [Known limitations](limitations.md) — what the project does not guarantee
 
 ## Status
 
-Milestones 1–12 (skeleton, NLP, documents/upload/dedup, extraction/OCR,
-chunking, background jobs, hybrid retrieval, local LLM, grounded QA, the
-bilingual web UI, lifecycle/offline-delivery scripts, and the evaluation/tuning
-harness) are complete. See [`../PROGRESS.md`](../PROGRESS.md) for the
-authoritative ledger.
+All milestones 1–13 are complete: skeleton, NLP, documents/upload/dedup,
+extraction/OCR, chunking, background jobs, hybrid retrieval, local LLM,
+grounded QA, the bilingual web UI, lifecycle/offline-delivery scripts, the
+evaluation/tuning harness, and the full bilingual docs/GitHub polish. See
+[`../PROGRESS.md`](../PROGRESS.md) for the authoritative ledger.

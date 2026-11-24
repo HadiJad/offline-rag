@@ -3,7 +3,7 @@ SHELL := /bin/bash
 PY := .venv/bin/python
 MANAGE := $(PY) manage.py
 .DEFAULT_GOAL := help
-.PHONY: help setup models run stop test lint check migrate bundle clean
+.PHONY: help setup models run stop test lint check eval migrate bundle clean
 
 help: ## Show available targets
 	@printf 'Offline RAG — available targets:\n\n'
@@ -31,6 +31,9 @@ lint: ## Run ruff over the repository
 check: ## Run Django system checks and verify migrations are complete
 	$(MANAGE) check
 	$(MANAGE) makemigrations --check --dry-run
+
+eval: ## Run the offline evaluation baseline gate (model-free)
+	$(PY) scripts/eval.py --check
 
 migrate: ## Apply database migrations
 	$(MANAGE) migrate

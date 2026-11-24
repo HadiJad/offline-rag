@@ -23,8 +23,17 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test
         run: python manage.py check
+      - name: Migration check
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+        run: python manage.py makemigrations --check --dry-run
       - name: Tests (offline)
         env:
           HF_HUB_OFFLINE: "1"
           TRANSFORMERS_OFFLINE: "1"
         run: python -m pytest -q
+      - name: Evaluation baseline
+        env:
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: python scripts/eval.py --check --quiet

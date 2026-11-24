@@ -6,10 +6,10 @@ TXT and image files; the system extracts text (including OCR), normalizes
 Persian/Arabic/English text, chunks and indexes it, and answers questions with
 citations to the original passages.
 
-> **Status:** Milestones 1–12 complete (skeleton through grounded QA, verification,
-> exam handling, the bilingual web UI, lifecycle/offline-delivery scripts, and the
-> evaluation/tuning harness). See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the
-> live ledger.
+> **Status:** All milestones 1–13 complete (skeleton through grounded QA,
+> verification, exam handling, the bilingual web UI, lifecycle/offline-delivery
+> scripts, the evaluation/tuning harness, and full bilingual docs with GitHub
+> polish). See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the live ledger.
 
 ## Principles
 
@@ -55,10 +55,30 @@ python manage.py llm_status           # verify a local model, if installed
 
 The Exit button requires the supervisor PID written by `scripts/run.sh`.
 
+## Tests and evaluation
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/ruff check .
+.venv/bin/python manage.py check
+.venv/bin/python manage.py makemigrations --check --dry-run
+.venv/bin/python scripts/eval.py --check   # metrics; exits non-zero on regression
+```
+
+The default suite is offline and model-free. Run
+`scripts/eval.py --embedding auto --reranker auto --llm auto` to measure real
+local weights. The socket guard in
+`tests/integration/test_offline_network.py` fails the build if the app opens an
+outbound connection. Ready-to-upload demo documents and questions are in
+[`samples/`](samples/).
+
 ## Documentation
 
 - English: [`docs/en/`](docs/en/)
 - فارسی: [`docs/fa/`](docs/fa/)
+- Testing and evaluation: [`docs/en/testing.md`](docs/en/testing.md) · [`docs/fa/testing.md`](docs/fa/testing.md)
+- Configuration: [`docs/en/configuration.md`](docs/en/configuration.md) · [`docs/fa/configuration.md`](docs/fa/configuration.md)
+- Security policy: [`SECURITY.md`](SECURITY.md)
 - Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Progress ledger: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 

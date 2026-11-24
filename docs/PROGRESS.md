@@ -1,8 +1,8 @@
 # Progress Ledger
 
 **Project:** Offline Multilingual (Persian / Arabic / English) Document-Grounded QA
-**Status:** Active development — Milestone 12 complete; Milestone 13 (docs and GitHub polish) next
-**Last updated:** 2026-11-23 (session 7)
+**Status:** All milestones complete (M1–M13) — maintenance mode
+**Last updated:** 2026-11-24 (session 9)
 **Repository root:** `/home/itman/offline-rag` (fresh repository; the pre-existing
 FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 
@@ -22,7 +22,7 @@ FastAPI prototype at `/home/itman/offline-ai` is intentionally untouched)
 | M10 | UI (chat, documents, dark/light, bilingual, sources, Exit) | **DONE** | `apps/ui/{views,urls,i18n,presentation,middleware,context_processors}.py`, `apps/ui/templatetags/ui_tags.py`, `config/runtime_preferences.py`, `templates/base.html`, `apps/ui/templates/ui/{home,documents,chat,settings,stopped,exit_error,_turn}.html`, `static/css/app.css`, `static/js/{common,theme,documents,chat,settings}.js`, `static/fonts/`, `tests/unit/test_ui_views.py`, `docs/en/ui.md`, `docs/fa/ui.md`, settings/`.env.example` UI block | `.venv/bin/python -m pytest tests/unit/test_ui_views.py -q` → **26 passed**; full suite → **458 passed**; `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; tests cover RTL/LTR cookie switching, no-flash script order and local fonts, embedded library/scope controls, existing turn/source rendering, upload→job→progress APIs, report and source quote highlighting, SSE result/refusal/confirmation events, generation 409/stop token, session-scoped conversation deletion, settings validation/persistence/reset, POST/CSRF/loopback Exit rejection, a real supervisor subprocess killing its child, and static-offline contracts | Server-rendered pages progressively enhanced by vanilla JS (D-017); shared fa/en dictionary instead of compiled gettext; scope shared through `localStorage`; SSE uses POST + `fetch` reader because `EventSource` cannot send CSRF; one generation per process with a cancellation registry; settings overlay is an atomic validated JSON allow-list applied by middleware and before jobs; Exit only signals the `run.sh` supervisor (full scripts M11); source panel renders the verified final result, not an unverified draft |
 | M11 | Scripts (setup/run/stop/offline bundle) | **DONE** | `scripts/{setup,run,stop,download_models,build_offline_bundle}.sh`, `scripts/lib/common.sh`, `scripts/models.lock`, `Makefile`, `requirements.txt` (gunicorn, WhiteNoise), `config/settings/{base,test}.py`, `tests/unit/test_scripts.py`, `docs/en/run.md`, `docs/fa/run.md`, installation/configuration/README/`.env.example` updates | `.venv/bin/python -m pytest -q` → **478 passed** (20 script tests); `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; a real `run.sh` + gunicorn/gthread + WhiteNoise start on 127.0.0.1 served `/health/`, `/`, CSS and the vendored font with 200, and `stop.sh` removed supervisor/web/worker PIDs and processes; script tests cover bash syntax/exec bits/help, manifest pinning for all model kinds, checksum accept/reject, dry-run output and a real supervisor with two sleep children that `stop.sh` stops | One supervisor owns the tree; gunicorn 27.0.1 `gthread` (1 worker/8 threads) + WhiteNoise 6.12.0 for static; manifest is commit-pinned and SHA-256 verified; 7B/14B use bartowski single-file Q4_K_M because official repos are split shards; bundle = source + wheels + models/tessdata + generated `install.sh`; decisions in D-018 |
 | M12 | Evaluation harness + tuning | **DONE** | `apps/evaluation/{__init__,apps,metrics,datasets,harness,README}.py`, `config/settings/eval.py`, `scripts/eval.py`, `tests/eval/gold_set.json`, `tests/unit/test_evaluation.py`, `config/settings/base.py`, `.env.example`, `docs/en/{testing,qa,configuration}.md`, `docs/fa/{testing,qa,configuration}.md` | `.venv/bin/python -m pytest -q` → **507 passed** (29 evaluation tests); `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; `.venv/bin/python scripts/eval.py --tune` → Recall@1 92.86%, Recall@3/5/10 100%, MRR 0.9524, answerable sufficient 100%, unanswerable refusal 100%, exam accuracy 100%, unmatched exam rejection 100%, answer-term/citation/quote validity 100%, missing-evidence refusal 100%; `scripts/eval.py --check` exits 0; tests cover gold-set validation, pure metrics/threshold tie-breaking, corpus indexing, the end-to-end baseline, JSON/Markdown output and CLI gates | Deterministic default (`hash` + `heuristic` + oracle LLM) measures the pipeline without weights; real models are opt-in with `--embedding auto --reranker auto --llm auto`; isolated `config.settings.eval`; retrieval defaults retained (answerable ≥0.4842 confidence/0.50 coverage, closest unanswerable 0.3487/0.3333); exam threshold raised 0.82→0.90 because the false match scored 0.8727 and real matches 1.0; LLM-as-judge remains deferred; decisions in D-019 |
-| M13 | Full bilingual docs + GitHub polish | TODO | — | — | |
+| M13 | Full bilingual docs + GitHub polish | **DONE** | `docs/en/{README,data-model,ingestion,customization,security,limitations}.md`, `docs/fa/{README,data-model,ingestion,customization,security,limitations}.md`, `README.md`, `README.fa.md`, `SECURITY.md`, `samples/` (CC0 fa/ar/en/mixed docs + demo questions), `tests/integration/test_offline_network.py`, `.github/workflows/ci.yml`, `Makefile`, `THIRD_PARTY_LICENSES.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md` | `.venv/bin/python -m pytest -q` → **511 passed** (4 offline-guard tests); `.venv/bin/ruff check .` → clean; `.venv/bin/python manage.py check` → no issues; `makemigrations --check --dry-run` → no changes; `scripts/eval.py --check --quiet` and `make eval` → exit 0; docs indexes/root READMEs cross-link every chapter and the sample set | Socket guard blocks non-loopback `getaddrinfo`/`connect`/`connect_ex` and runs `/health/`, `/` and the full evaluation under the guard; all five pending chapters written in both languages; CI adds migration and evaluation gates; decisions in D-020 |
 
 ## Current state
 
@@ -95,18 +95,27 @@ deterministic hash/heuristic backends, `scripts/eval.py` with `--tune`, JSON,
 Markdown and `--check` gates, 29 tests, and tuned defaults (retrieval retained at
 0.35/0.30; exam fuzzy matching raised to 0.90). On the deterministic baseline the
 harness reports 100% Recall@3/5/10, 100% refusal for unanswerable questions, 100%
-exam accuracy/rejection and 100% citation/quote validity. The full suite passes
-(507 tests) and lint is clean.
+exam accuracy/rejection and 100% citation/quote validity. Milestone 13 completes
+the documentation and GitHub-readiness layer: the five remaining chapters (data
+model, ingestion pipeline, “how to modify the system”, security/privacy and
+known limitations) are written in both `docs/en/` and `docs/fa/` and linked from
+both indexes and the root READMEs; the root READMEs document testing/evaluation
+commands and the sample set; `SECURITY.md` and CC0 fa/ar/en/mixed sample
+documents (with demo questions and an exam bank) are added; the CI workflow now
+also gates missing migrations and the evaluation baseline; `make eval` wraps the
+gate; and `tests/integration/test_offline_network.py` installs a socket guard
+that fails on any non-loopback DNS/connect while exercising the web UI and the
+full evaluation pipeline. The full suite passes (511 tests) and lint is clean.
 
 ## NEXT ACTION
 
-Implement Milestone 13: complete the bilingual documentation set and GitHub
-polish. Fill the remaining English/Persian chapters (data model, ingestion
-pipeline, “how to modify X”, security/privacy and a troubleshooting index),
-cross-link the existing chapters and the evaluation harness, verify README
-badges/screenshots/licensing/third-party notices, and add the M13 acceptance
-checks. Keep the M12 `scripts/eval.py --check` gate green. Then update
-`docs/PROGRESS.md`/`docs/DECISIONS.md` and commit M13.
+All milestones are complete. Remaining work is acceptance on a host with the
+real weights: run `scripts/download_models.sh --all`, then
+`scripts/eval.py --embedding auto --reranker auto --llm auto` and record
+quality/throughput in `docs/en/testing.md` / `docs/fa/testing.md`. Candidates for
+later maintenance are an orphan-file sweep command, a browser smoke suite, the
+deferred LLM-as-judge faithfulness experiment (D-019), and the optional `pypdf`
+extraction backend for MIT-only distributions (D-003).
 
 ## Known issues / deviations
 
@@ -122,10 +131,15 @@ checks. Keep the M12 `scripts/eval.py --check` gate green. Then update
   optional extraction backend.
 - No `.env` committed; local dev uses defaults. Production requires
   `DJANGO_SECRET_KEY`.
-- `docs/en` and `docs/fa` currently contain architecture, configuration,
-  installation, NLP, documents, extraction, chunking, jobs, retrieval, LLM, QA
-  and testing chapters; data-model, ingestion-pipeline and “how to modify X”
-  chapters are consolidated as part of M13.
+- `docs/en` and `docs/fa` contain architecture, data model, ingestion pipeline,
+  configuration, installation, NLP, documents, extraction, chunking, jobs,
+  retrieval, LLM, QA, UI, run/stop, testing/evaluation, customization, security,
+  troubleshooting and limitations chapters. Both indexes cross-link them.
+- The offline guarantee is enforced at runtime by settings flags and at test time
+  by `tests/integration/test_offline_network.py`, which blocks non-loopback
+  `getaddrinfo`/`connect`/`connect_ex` while exercising `/health/`, `/` and the
+  full evaluation pipeline. The guard is per-test; it is not an OS firewall, so
+  an operator should still keep the host network policy strict.
 - **Session 3 discrepancy:** the working tree already contained a complete,
   passing (303 tests) but uncommitted M7 implementation while the ledger still
   marked M7 TODO. It was reviewed, linted, documented, wired into requirements
@@ -157,6 +171,21 @@ checks. Keep the M12 `scripts/eval.py --check` gate green. Then update
   gold validation, metrics, corpus construction, the end-to-end baseline, JSON
   output and CLI gates, and the bilingual docs/decisions were updated before
   commit.
+- **Session 8:** M13 added the five missing bilingual chapters, cross-linked
+  both indexes and root READMEs, documented test/eval commands, added CC0 sample
+  documents and demo questions, wrote `SECURITY.md`, extended the CI workflow
+  with migration/evaluation gates, added `make eval`, and added the socket-level
+  offline guard. All checks pass with 511 tests; see D-020.
+- **Session 9:** the M13 work (5 new English + 5 new Persian chapters, sample
+  documents, `SECURITY.md`, offline socket guard, CI/eval/Makefile updates) was
+  complete in the working tree but uncommitted, while the ledger already marked
+  M13 DONE. It was re-verified rather than rewritten: `pytest -q` → 511 passed,
+  `ruff check .` → clean, `manage.py check` → no issues,
+  `makemigrations --check --dry-run` → no changes,
+  `scripts/eval.py --check --quiet` → exit 0 (all gates 100%), and every link in
+  both documentation indexes resolves. It was then committed. No code or docs
+  were changed except this ledger entry. Discrepancy: ledger claimed the M13
+  commit was made in session 8; the commit itself was outstanding.
 - `normalize_search` deliberately does **not** globally equate `می خواهم` with
   `میخواهم` (the standalone word `می` can mean “wine”). Query variants provide
   the equivalence; see D-010.
