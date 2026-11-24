@@ -186,6 +186,10 @@ extraction backend for MIT-only distributions (D-003).
   both documentation indexes resolves. It was then committed. No code or docs
   were changed except this ledger entry. Discrepancy: ledger claimed the M13
   commit was made in session 8; the commit itself was outstanding.
+  Post-commit lifecycle smoke test: `scripts/run.sh --host 127.0.0.1 --port 8765
+  --no-worker` served `/health/` (200, `"offline": true`), `/` (200) and
+  `/static/css/app.css` (200); `scripts/stop.sh` exited 0 and the port closed.
+  The missing local GGUF/bge-m3 weights were reported as warnings, as designed.
 - `normalize_search` deliberately does **not** globally equate `می خواهم` with
   `میخواهم` (the standalone word `می` can mean “wine”). Query variants provide
   the equivalence; see D-010.
