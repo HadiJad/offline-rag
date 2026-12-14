@@ -8,7 +8,6 @@
   const root = document.documentElement;
   const button = document.getElementById("theme-toggle");
   const label = button ? button.querySelector("[data-theme-label]") : null;
-  const icon = button ? button.querySelector("[data-theme-icon]") : null;
   const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   function preference() {
@@ -33,26 +32,20 @@
     root.dataset.themePreference = preferenceValue;
     root.style.colorScheme = theme;
     if (label) {
-      label.textContent = api.t("theme." + preferenceValue);
-    }
-    if (icon) {
-      icon.textContent = theme === "dark" ? "☾" : "☀";
+      label.textContent = api.t(theme === "dark" ? "theme.dark" : "theme.light");
     }
     if (button) {
-      button.setAttribute("aria-label", api.t("theme." + preferenceValue));
-      button.setAttribute("title", api.t("theme." + preferenceValue));
+      const text = api.t("theme.toggle");
+      button.setAttribute("aria-label", text);
+      button.setAttribute("title", text);
+      button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
     }
   }
 
-  function cycle() {
-    const order = ["auto", "light", "dark"];
-    const next = order[(order.indexOf(preference()) + 1) % order.length];
+  function toggle() {
+    const next = resolved(preference()) === "dark" ? "light" : "dark";
     try {
-      if (next === "auto") {
-        window.localStorage.removeItem(KEY);
-      } else {
-        window.localStorage.setItem(KEY, next);
-      }
+      window.localStorage.setItem(KEY, next);
     } catch (error) {
       // The visual change still applies for this page.
     }
@@ -60,7 +53,7 @@
   }
 
   if (button) {
-    button.addEventListener("click", cycle);
+    button.addEventListener("click", toggle);
   }
   if (media) {
     const listener = function () {

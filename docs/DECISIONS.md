@@ -5,6 +5,82 @@ at the top. Status values: `accepted`, `superseded`, `proposed`, `rejected`.
 
 ---
 
+## D-021 — Portable llama.cpp 0.3.38 and an explicit low-RAM GGUF override
+
+**Date:** 2026-11-24 · **Status:** accepted
+
+The pinned runtime was raised from `0.3.37` to `0.3.38`, the newest release with
+published CPU wheels. Prebuilt wheels keep installation fast, but they assume
+AVX2/FMA/F16C/BMI2 and crash with `Illegal instruction` on older x86-64 CPUs
+(such as the 2011 Sandy Bridge host used for acceptance). Those hosts build a
+portable wheel with `GGML_NATIVE=OFF`, `GGML_AVX2=OFF`, `GGML_FMA=OFF`,
+`GGML_F16C=OFF` and `GGML_BMI2=OFF`; the exact command is in
+`requirements-llm.txt`, `docs/en/llm.md` and `docs/fa/llm.md`.
+
+The `small` profile still means Qwen2.5-3B-Instruct by default, but a deployment
+may set `LLM_MODEL_PATH` to any local GGUF. On a 3.8 GB RAM host a
+Qwen2.5-1.5B-Instruct Q4_K_M file (Apache-2.0) is used with the small profile's
+context/thread/token settings. This is an explicit operator override, not a
+silent fallback: `/health/` and `manage.py llm_status` report the exact file,
+size and reason. Missing runtime or model remains a visible error, and the app
+never downloads a model at runtime.
+
+**Rejected:** automatically substituting a smaller model when the configured one
+is missing (hides the failure and changes answer quality unexpectedly); shipping
+the multi-gigabyte weights in git; requiring a compiler on every install when a
+compatible wheel exists.
+
+---
+
+## D-020 — Bilingual documentation, CC0 samples and a socket-level offline guard
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+The offline promise is enforced in two layers: settings force
+`HF_HUB_OFFLINE`/`TRANSFORMERS_OFFLINE` and Chroma telemetry off, and
+`tests/integration/test_offline_network.py` monkey-patches
+`getaddrinfo`/`connect`/`connect_ex` so any non-loopback DNS or TCP attempt fails
+the test while `/health/`, `/` and the full evaluation harness run. Loopback and
+Unix sockets stay allowed because the app binds to `127.0.0.1`. The guard is a
+test-time tripwire, not an OS firewall; operators should still keep a strict
+host policy.
+
+Documentation is written in paired `docs/en/` and `docs/fa/` chapters and kept in
+the same commit as the code. Demo and evaluation documents are original CC0 text
+so they can be redistributed. CI runs lint, Django checks, the migration check,
+the offline test suite and the deterministic evaluation gate (also available as
+`make eval`).
+
+**Rejected:** relying only on environment variables as the offline guarantee;
+downloading docs assets/fonts from a CDN; bundling third-party copyrighted
+sample documents.
+
+---
+
+## D-018 — One supervisor for the lifecycle, pinned model manifest and offline bundle
+
+**Date:** 2026-11-23 · **Status:** accepted
+
+`scripts/run.sh` is the single owner of the process tree: it applies migrations,
+collects static files, starts gunicorn (`gthread`, one worker, eight threads) and
+the ingestion worker, writes a supervisor PID file, and forwards
+SIGINT/SIGTERM. `stop.sh` verifies that the PID still belongs to the supervisor,
+treats zombies as stopped and escalates TERM→KILL. The UI Exit button only
+signals this supervisor; it never kills arbitrary PIDs.
+
+`models.lock` pins every download URL to a commit together with size and SHA-256;
+`download_models.sh` verifies after downloading and offers `--verify-only`.
+`build_offline_bundle.sh` produces source + wheels + verified models/tessdata +
+a generated `install.sh` for air-gapped machines. WhiteNoise serves collected
+static assets in production.
+
+**Rejected:** Celery/Redis (forbidden/extra service), one process per component
+without a supervisor (orphans on Exit), unverified “latest” model downloads
+(reproducibility), and multiple gunicorn workers (llama.cpp contexts and the
+generation lock are process-local).
+
+---
+
 ## D-019 — Evaluation is a deterministic regression gate; model-quality runs are opt-in
 
 **Date:** 2026-11-23 · **Status:** accepted
@@ -329,8 +405,13 @@ Choices:
    `LLMUnavailableError`; the document pipeline and lexical retrieval still work.
    There is no hidden smaller model or heuristic answer generator.
 
-**Dependencies:** `llama-cpp-python==0.3.37` is in `requirements-llm.txt` (MIT)
+**Dependencies:** `llama-cpp-python==0.3.38` is in `requirements-llm.txt` (MIT)
 because it requires a C++ build and is not needed for ingestion/retrieval tests.
+The version was raised from 0.3.37 on 2026-11-24: 0.3.38 is the oldest/newest
+release with a published CPU wheel for the supported Python, and prebuilt wheels
+avoid a source build on low-power hosts. Old x86-64 CPUs without
+AVX2/FMA/F16C still need a portable source build (`GGML_AVX2=OFF`), documented
+in `docs/en/llm.md` and `docs/fa/llm.md`.
 `requirements-ml.txt` holds the optional sentence-transformers/torch stack
 (Apache-2.0/BSD-3-Clause). Model weights: Qwen2.5 Apache-2.0.
 

@@ -18,6 +18,18 @@
   const fileInput = document.getElementById("file-input");
   const reportDialog = document.getElementById("report-dialog");
   const reportBody = document.getElementById("report-dialog-body");
+  const tableWrap = document.getElementById("documents-table-wrap");
+  const VIEW_KEY = "offline-rag-doc-view";
+
+  let view = "cards";
+  try {
+    const savedView = window.localStorage.getItem(VIEW_KEY);
+    if (savedView === "table" || savedView === "cards") view = savedView;
+  } catch (error) {
+    view = "cards";
+  }
+  const filters = { q: "", status: "", language: "", created: "" };
+  const sortState = { key: "created_at", dir: "desc" };
 
   const urls = {
     list: root.getAttribute("data-list-url"),
@@ -115,6 +127,290 @@
     return { track: track, bar: bar };
   }
 
+  // ------------------------------------------------------------------
+  // Filters, sorting and table view
+  // ------------------------------------------------------------------
+  function hasActiveFilters() {
+    return Boolean(
+      filters.q || filters.status || filters.language || filters.created
+    );
+  }
+
+  function filteredDocuments() {
+    const query = filters.q.trim().toLowerCase();
+    return documents.filter(function (document) {
+      if (query && String(document.filename || "").toLowerCase().indexOf(query) < 0) return false;
+      if (filters.status && document.status !== filters.status) return false;
+      if (filters.language && String(document.language || "") !== filters.language) return false;
+      if (filters.created) {
+        const created = String(document.created_at || "").slice(0, 10);
+        if (created !== filters.created) return false;
+      }
+      return true;
+    });
+  }
+
+  function sortValue(document, key) {
+    if (key === "pages") return Number(document.page_count || 0);
+    if (key === "chunks") return Number(document.chunk_count || 0);
+    if (key === "size") return Number(document.file_size || 0);
+    if (key === "filename") return String(document.filename || "").toLowerCase();
+    if (key === "language") return String(document.language || "");
+    if (key === "status") return String(document.status || "");
+    return String(document.created_at || "");
+  }
+
+  function sortedDocuments(rows) {
+    const copy = rows.slice();
+    const direction = sortState.dir === "asc" ? 1 : -1;
+    copy.sort(function (a, b) {
+      const left = sortValue(a, sortState.key);
+      const right = sortValue(b, sortState.key);
+      if (left < right) return -1 * direction;
+      if (left > right) return 1 * direction;
+      return 0;
+    });
+    return copy;
+  }
+
+  function filterOptionsFor(kind) {
+    const seen = {};
+    const options = [];
+    documents.forEach(function (document) {
+      const value = kind === "status" ? String(document.status || "") : String(document.language || "");
+      if (value in seen) return;
+      seen[value] = true;
+      let label = value;
+      if (kind === "status") {
+        label = document.status_label ? document.status_label.current : value;
+      } else {
+        label = document.language_label ? document.language_label.current : value;
+      }
+      options.push({ value: value, label: label });
+    });
+    return options;
+  }
+
+  function populateFilterOptions() {
+    root.querySelectorAll("select[data-filter]").forEach(function (select) {
+      const kind = select.getAttribute("data-filter");
+      if (kind !== "status" && kind !== "language") return;
+      const current = filters[kind] || "";
+      select.textContent = "";
+      const all = document.createElement("option");
+      all.value = "";
+      all.textContent = api.t("filters.all");
+      select.appendChild(all);
+      filterOptionsFor(kind).forEach(function (item) {
+        const option = document.createElement("option");
+        option.value = item.value;
+        option.textContent = item.label;
+        select.appendChild(option);
+      });
+      select.value = current;
+    });
+  }
+
+  function syncFilterControls() {
+    root.querySelectorAll("[data-filter]").forEach(function (control) {
+      const key = control.getAttribute("data-filter");
+      if (key === "q") {
+        if (control.value !== filters.q) control.value = filters.q;
+      } else if (key === "status" || key === "language") {
+        control.value = filters[key] || "";
+      } else if (key === "created") {
+        if (api.pickers) api.pickers.setValue(control, filters.created || "", true);
+        else control.value = api.datetime.formatDate(filters.created || "");
+      }
+    });
+  }
+
+  function actionButtons(document) {
+    const actions = api.element("div", "document-actions");
+    if (document.report_available) {
+      const report = api.element("button", "text-button", api.t("common.report"));
+      report.type = "button";
+      report.setAttribute("data-action", "report");
+      actions.appendChild(report);
+    }
+    if (document.can_retry || document.status === "failed") {
+      const retry = api.element("button", "text-button", api.t("common.retry"));
+      retry.type = "button";
+      retry.setAttribute("data-action", "retry");
+      actions.appendChild(retry);
+    }
+    if (document.status !== "uploaded") {
+      const reindex = api.element("button", "text-button", api.t("common.reindex"));
+      reindex.type = "button";
+      reindex.setAttribute("data-action", "reindex");
+      reindex.disabled = document.processing;
+      actions.appendChild(reindex);
+    }
+    const remove = api.element("button", "text-button text-danger", api.t("common.delete"));
+    remove.type = "button";
+    remove.setAttribute("data-action", "delete");
+    remove.disabled = document.processing && document.status !== "failed";
+    actions.appendChild(remove);
+    return actions;
+  }
+
+  function buildFilterControl(kind) {
+    if (kind === "q") {
+      const input = document.createElement("input");
+      input.type = "search";
+      input.setAttribute("data-filter", "q");
+      input.className = "table-filter-input";
+      input.placeholder = api.t("filters.search_placeholder");
+      input.setAttribute("aria-label", api.t("filters.search"));
+      return input;
+    }
+    if (kind === "status" || kind === "language") {
+      const select = document.createElement("select");
+      select.setAttribute("data-filter", kind);
+      select.className = "table-filter-input";
+      select.setAttribute("aria-label", api.t("filters." + kind));
+      return select;
+    }
+    if (kind === "created") {
+      const wrap = api.element("span", "picker-wrap");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.setAttribute("data-filter", "created");
+      input.setAttribute("data-picker", "");
+      input.setAttribute("data-picker-mode", "date");
+      input.setAttribute("readonly", "readonly");
+      input.className = "table-filter-input";
+      input.placeholder = api.t("filters.any_date");
+      input.setAttribute("aria-label", api.t("filters.created"));
+      const clear = api.element("button", "picker-clear", "×");
+      clear.type = "button";
+      clear.setAttribute("data-clear-filter", "created");
+      clear.setAttribute("aria-label", api.t("picker.clear_value"));
+      wrap.appendChild(input);
+      wrap.appendChild(clear);
+      return wrap;
+    }
+    return null;
+  }
+
+  function renderTable(rows) {
+    if (!tableWrap) return;
+    tableWrap.textContent = "";
+    if (view !== "table") {
+      tableWrap.hidden = true;
+      return;
+    }
+    tableWrap.hidden = false;
+
+    const table = api.element("table", "data-table documents-table");
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    const filterRow = api.element("tr", "table-filter-row");
+    const columns = [
+      { key: "filename", filter: "q" },
+      { key: "status", filter: "status" },
+      { key: "language", filter: "language" },
+      { key: "pages", filter: null },
+      { key: "chunks", filter: null },
+      { key: "size", filter: null },
+      { key: "created", filter: "created" },
+      { key: "actions", filter: "clear" },
+    ];
+    columns.forEach(function (column) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      if (column.key === "actions") {
+        th.textContent = api.t("table." + column.key);
+      } else {
+        const label = api.t("table." + (column.key === "created" ? "created" : column.key));
+        const button = api.element("button", "table-sort", label);
+        button.type = "button";
+        button.setAttribute("data-sort", column.key);
+        button.setAttribute("aria-label", api.t("table.sort_column", { column: label }));
+        if (sortState.key === column.key) {
+          button.classList.add("is-sorted");
+          button.appendChild(api.element("span", "sort-arrow", sortState.dir === "asc" ? "▲" : "▼"));
+        }
+        th.appendChild(button);
+      }
+      headRow.appendChild(th);
+
+      const filterCell = document.createElement("th");
+      filterCell.scope = "col";
+      filterCell.className = "table-filter-cell";
+      if (column.filter === "clear") {
+        const clear = api.element("button", "text-button", api.t("filters.clear"));
+        clear.type = "button";
+        clear.setAttribute("data-clear-filters", "");
+        clear.disabled = !hasActiveFilters();
+        filterCell.appendChild(clear);
+      } else if (column.filter) {
+        const control = buildFilterControl(column.filter);
+        if (control) filterCell.appendChild(control);
+      }
+      filterRow.appendChild(filterCell);
+    });
+    thead.appendChild(headRow);
+    thead.appendChild(filterRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    const sorted = sortedDocuments(rows);
+    if (!sorted.length) {
+      const emptyRow = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = columns.length;
+      cell.className = "table-empty";
+      cell.textContent = documents.length
+        ? api.t("docs.no_matches")
+        : api.t("docs.empty");
+      emptyRow.appendChild(cell);
+      tbody.appendChild(emptyRow);
+    }
+    sorted.forEach(function (document) {
+      const row = document.createElement("tr");
+      row.setAttribute("data-document-id", String(document.id));
+      const nameCell = document.createElement("td");
+      nameCell.className = "cell-filename";
+      nameCell.textContent = document.filename;
+      nameCell.title = document.filename;
+      row.appendChild(nameCell);
+      const statusCell = document.createElement("td");
+      statusCell.appendChild(
+        api.element("span", "badge " + (document.ready ? "badge-good" : ""), document.status_label.current)
+      );
+      row.appendChild(statusCell);
+      row.appendChild(
+        api.element("td", "", document.language_label ? document.language_label.current : api.t("common.na"))
+      );
+      row.appendChild(api.element("td", "cell-number", api.datetime.num(document.page_count || 0)));
+      row.appendChild(api.element("td", "cell-number", api.datetime.num(document.chunk_count || 0)));
+      row.appendChild(api.element("td", "cell-number", api.datetime.num(document.file_size_human || "")));
+      row.appendChild(
+        api.element("td", "cell-date", document.created_at ? api.datetime.formatDateTime(document.created_at) : api.t("common.na"))
+      );
+      const actionCell = document.createElement("td");
+      actionCell.className = "cell-actions";
+      actionCell.appendChild(actionButtons(document));
+      row.appendChild(actionCell);
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+
+    populateFilterOptions();
+    syncFilterControls();
+    if (api.pickers) api.pickers.attachAll(tableWrap);
+  }
+
+  function updateViewButtons() {
+    root.querySelectorAll("[data-view]").forEach(function (button) {
+      const active = button.getAttribute("data-view") === view;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
   function renderDocument(document) {
     const card = api.element("article", "document-card " + statusClass(document.status));
     card.setAttribute("data-document-id", String(document.id));
@@ -208,14 +504,39 @@
   }
 
   function renderDocuments() {
+    const rows = sortedDocuments(filteredDocuments());
+    const active = hasActiveFilters();
     list.textContent = "";
-    libraryCount.textContent = documents.length
-      ? documents.length + " " + api.t("common.documents")
-      : "";
-    empty.hidden = documents.length > 0;
-    documents.forEach(function (document) {
-      list.appendChild(renderDocument(document));
-    });
+    if (view === "table") {
+      list.hidden = true;
+    } else {
+      list.hidden = false;
+      rows.forEach(function (document) {
+        list.appendChild(renderDocument(document));
+      });
+    }
+    renderTable(rows);
+    updateViewButtons();
+    populateFilterOptions();
+    syncFilterControls();
+
+    if (active) {
+      libraryCount.textContent = api.t("filters.results", {
+        shown: api.datetime.num(rows.length),
+        total: api.datetime.num(documents.length),
+      });
+    } else {
+      libraryCount.textContent = documents.length
+        ? api.datetime.num(documents.length) + " " + api.t("common.documents")
+        : "";
+    }
+    if (empty) {
+      empty.hidden = rows.length > 0 || view === "table";
+      const title = empty.querySelector("h3");
+      const hint = empty.querySelector("p");
+      if (title) title.textContent = documents.length && active ? api.t("docs.no_matches") : api.t("docs.empty");
+      if (hint) hint.hidden = Boolean(documents.length && active);
+    }
     renderScope();
   }
 
@@ -285,10 +606,92 @@
 
   root.querySelector("[data-refresh-documents]").addEventListener("click", refreshDocuments);
 
+  root.addEventListener("click", function (event) {
+    const viewButton = event.target.closest("[data-view]");
+    if (viewButton) {
+      view = viewButton.getAttribute("data-view") === "table" ? "table" : "cards";
+      try {
+        window.localStorage.setItem(VIEW_KEY, view);
+      } catch (error) {
+        // The current page still keeps the chosen view.
+      }
+      renderDocuments();
+      return;
+    }
+    const clearAll = event.target.closest("[data-clear-filters]");
+    if (clearAll) {
+      filters.q = "";
+      filters.status = "";
+      filters.language = "";
+      filters.created = "";
+      if (api.pickers) api.pickers.close();
+      syncFilterControls();
+      renderDocuments();
+      return;
+    }
+    const clearField = event.target.closest("[data-clear-filter]");
+    if (clearField) {
+      const key = clearField.getAttribute("data-clear-filter");
+      if (Object.prototype.hasOwnProperty.call(filters, key)) {
+        filters[key] = "";
+        syncFilterControls();
+        renderDocuments();
+      }
+      return;
+    }
+    const sortButton = event.target.closest("[data-sort]");
+    if (sortButton) {
+      const key = sortButton.getAttribute("data-sort");
+      if (sortState.key === key) {
+        sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
+      } else {
+        sortState.key = key;
+        sortState.dir = key === "filename" ? "asc" : "desc";
+      }
+      renderDocuments();
+    }
+  });
+
+  root.addEventListener("input", function (event) {
+    const control = event.target.closest("[data-filter]");
+    if (!control) return;
+    const key = control.getAttribute("data-filter");
+    if (key !== "q") return;
+    const inTable = Boolean(control.closest("#documents-table-wrap"));
+    const caret = typeof control.selectionStart === "number" ? control.selectionStart : null;
+    filters.q = control.value;
+    renderDocuments();
+    let target = null;
+    root.querySelectorAll('[data-filter="q"]').forEach(function (candidate) {
+      if (Boolean(candidate.closest("#documents-table-wrap")) === inTable) target = candidate;
+    });
+    if (target) {
+      target.focus();
+      if (caret !== null) {
+        try { target.setSelectionRange(caret, caret); } catch (error) { /* not a text input */ }
+      }
+    }
+  });
+
+  root.addEventListener("change", function (event) {
+    const control = event.target.closest("[data-filter]");
+    if (!control) return;
+    const key = control.getAttribute("data-filter");
+    if (key === "created") {
+      filters.created = control.getAttribute("data-value") || "";
+    } else if (key === "status" || key === "language") {
+      filters[key] = control.value;
+    } else {
+      return;
+    }
+    syncFilterControls();
+    renderDocuments();
+  });
+
   // ------------------------------------------------------------------
   // Document actions
   // ------------------------------------------------------------------
-  list.addEventListener("click", async function (event) {
+  root.addEventListener("click", async function (event) {
     const button = event.target.closest("[data-action]");
     if (!button) return;
     const card = button.closest("[data-document-id]");

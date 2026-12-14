@@ -23,7 +23,10 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block head %}{% endblock %}
 </head>
-<body class="page-{{ request.resolver_match.url_name|default:'home' }}" data-source-url-template="{% url 'ui:api_document_chunk' document_id=0 chunk_id=0 %}">
+<body class="page-{{ request.resolver_match.url_name|default:'home' }} {% block body_class %}{% endblock %}"
+      data-source-url-template="{% url 'ui:api_document_chunk' document_id=0 chunk_id=0 %}"
+      {% if user.is_authenticated and IDLE_SESSION_TIMEOUT_SECONDS %}data-idle-timeout="{{ IDLE_SESSION_TIMEOUT_SECONDS }}"{% endif %}
+      data-login-url="{% url 'ui:login' %}">
   <a class="skip-link" href="#main">{% t 'nav.skip' %}</a>
   <header class="site-header">
     <a class="brand" href="{% url 'ui:home' %}">
@@ -38,28 +41,83 @@
       <a href="{% url 'ui:documents' %}"{% if request.resolver_match.url_name == 'documents' %} aria-current="page"{% endif %}>{% t 'nav.documents' %}</a>
       <a href="{% url 'ui:settings' %}"{% if request.resolver_match.url_name == 'settings' %} aria-current="page"{% endif %}>{% t 'nav.settings' %}</a>
     </nav>
+
+    <div class="header-clock" data-clock aria-label="{% t 'clock.label' %}" title="{% t 'clock.label' %}">
+      <span class="clock-date" data-clock-date dir="auto">—</span>
+      <span class="clock-time" data-clock-time dir="ltr">--:--:--</span>
+    </div>
+
     <div class="header-actions">
-      <form class="language-form" method="post" action="{% url 'ui:set_language' %}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <label class="visually-hidden" for="language-select">{% t 'lang.switch' %}</label>
-        <select id="language-select" name="language" data-auto-submit>
+      <div class="lang-menu" data-lang-menu>
+        <button class="icon-button lang-toggle" type="button" data-lang-toggle
+                aria-haspopup="true" aria-expanded="false"
+                title="{% t 'lang.switch' %}" aria-label="{% t 'lang.switch' %}">
+          <img class="flag-icon" src="{% static UI_CURRENT_LANGUAGE.flag %}" alt="" width="22" height="16">
+          <span class="lang-code">{{ UI_CURRENT_LANGUAGE.short }}</span>
+          <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="lang-options" role="menu">
           {% for language in UI_LANGUAGES %}
-            <option value="{{ language.code }}"{% if language.code == UI_LANG %} selected{% endif %}>{{ language.name }}</option>
+            <form method="post" action="{% url 'ui:set_language' %}" role="none">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <input type="hidden" name="language" value="{{ language.code }}">
+              <button class="lang-option{% if language.code == UI_LANG %} is-active{% endif %}" type="submit" role="menuitem">
+                <img class="flag-icon" src="{% static language.flag %}" alt="" width="22" height="16">
+                <span>{{ language.native }}</span>
+                <span class="lang-option-code">{{ language.short }}</span>
+              </button>
+            </form>
           {% endfor %}
-        </select>
-        <noscript><button class="button button-small" type="submit">{% t 'lang.switch' %}</button></noscript>
-      </form>
-      <button class="icon-button" type="button" id="theme-toggle" data-theme-toggle title="{% t 'theme.aria' %}" aria-label="{% t 'theme.aria' %}">
-        <span data-theme-icon aria-hidden="true">◐</span>
+        </div>
+        <noscript>
+          <form method="post" action="{% url 'ui:set_language' %}" class="lang-noscript">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <select name="language" aria-label="{% t 'lang.switch' %}">
+              {% for language in UI_LANGUAGES %}
+                <option value="{{ language.code }}"{% if language.code == UI_LANG %} selected{% endif %}>{{ language.native }}</option>
+              {% endfor %}
+            </select>
+            <button class="button button-small" type="submit">{% t 'lang.switch' %}</button>
+          </form>
+        </noscript>
+      </div>
+
+      <button class="icon-button" type="button" id="theme-toggle" data-theme-toggle title="{% t 'theme.toggle' %}" aria-label="{% t 'theme.toggle' %}">
+        <svg class="theme-icon theme-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <svg class="theme-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
         <span class="visually-hidden" data-theme-label>{% t 'theme.auto' %}</span>
       </button>
-      <form class="exit-form" method="post" action="{% url 'ui:exit' %}" data-confirm="{% t 'exit.confirm' %}">
-        {% csrf_token %}
-        <button class="button button-danger button-small" type="submit" title="{% t 'exit.local_only' %}">
-          {% t 'nav.exit' %}
-        </button>
-      </form>
+
+      {% if user.is_authenticated %}
+        <span class="user-chip" title="{% t 'auth.signed_in_as' username=user.get_username %}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.6-3.4 3.4-5.2 7-5.2s6.4 1.8 7 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="user-name">{{ user.get_username }}</span>
+        </span>
+        <form class="logout-form" method="post" action="{% url 'ui:logout' %}">
+          {% csrf_token %}
+          <button class="icon-button icon-danger" type="submit" title="{% t 'auth.logout' %}" aria-label="{% t 'auth.logout_aria' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 4H6.8A1.8 1.8 0 0 0 5 5.8v12.4A1.8 1.8 0 0 0 6.8 20H14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M11 12h9M17 8.5l3.5 3.5L17 15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </form>
+        {% if request.resolver_match.url_name != 'login' %}
+          <form class="exit-form" method="post" action="{% url 'ui:exit' %}" data-confirm="{% t 'exit.confirm' %}">
+            {% csrf_token %}
+            <button class="button button-danger button-small" type="submit" title="{% t 'exit.local_only' %}">
+              {% t 'nav.exit' %}
+            </button>
+          </form>
+        {% endif %}
+      {% endif %}
     </div>
   </header>
 
@@ -110,7 +168,11 @@
 
   {{ UI_STRINGS|json_script:"ui-strings" }}
   <script src="{% static 'js/common.js' %}" defer></script>
+  <script src="{% static 'js/datetime.js' %}" defer></script>
+  <script src="{% static 'js/pickers.js' %}" defer></script>
+  <script src="{% static 'js/clock.js' %}" defer></script>
   <script src="{% static 'js/theme.js' %}" defer></script>
+  {% if user.is_authenticated %}<script src="{% static 'js/session.js' %}" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -7,4 +7,14 @@
 #
 # CPU-only works. For CUDA, set CMAKE_ARGS="-DGGML_CUDA=on" (or the Metal
 # default on Apple Silicon) and LLM_GPU_LAYERS>0 at runtime.
-llama-cpp-python==0.3.37
+#
+# Prebuilt CPU wheels: pip install --only-binary=:all: \
+#   --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+#   llama-cpp-python==0.3.38
+#
+# On CPUs without AVX2/FMA/F16C/BMI2 (e.g. Sandy Bridge), the prebuilt wheel can die
+# with "Illegal instruction". Build a portable wheel instead:
+#   CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=OFF \
+#     -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF" \
+#     pip install --no-binary llama-cpp-python llama-cpp-python==0.3.38
+llama-cpp-python==0.3.38

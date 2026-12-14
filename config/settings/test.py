@@ -41,5 +41,12 @@ DATABASES = {
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+# Tests exercise pages and APIs directly; login and IP-based language are
+# covered by their own tests with both features enabled.
+LOGIN_REQUIRED = False
+IP_LANGUAGE_DETECTION = False
+LANGUAGE_CODE = "en"
+
 LOGGING["root"]["handlers"] = ["console"]  # noqa: F405
 LOGGING["root"]["level"] = "WARNING"  # noqa: F405

@@ -37,6 +37,34 @@ tesseract --list-langs   # باید fas, ara, eng داشته باشد
 `scripts/download_models.sh` را اجرا کنید یا پوشهٔ `models/` آماده را
 کپی کنید. در زمان اجرا برنامه هرگز مدل دانلود نمی‌کند.
 
+## «مدل زبانی محلی در دسترس نیست»
+
+این پیام یعنی خط لولهٔ پاسخ نتوانسته از مدل استفاده کند؛ بازیابی و مدیریت
+اسناد همچنان کار می‌کنند. ابتدا آمادگی را بررسی کنید:
+
+```bash
+python manage.py llm_status --json
+```
+
+- **`llama-cpp-python is not installed`** — `requirements-llm.txt` را نصب کنید.
+  سریع‌ترین راه wheel آمادهٔ CPU است:
+  `pip install --only-binary=:all: --extra-index-url
+  https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python==0.3.38`.
+- **`Model directory not found` / `No GGUF model`** — فایل GGUF را با نام
+  استاندارد در `models/llm/` بگذارید یا `LLM_MODEL_PATH` را به یک فایل محلی
+  موجود تنظیم کنید. مدل کوچک‌تر (مثلاً 1.5B با Q4_K_M) برای RAM کم مناسب است؛
+  پروفایل تنظیمات را انتخاب می‌کند، نه نام فایل را.
+- **فرایند با `Illegal instruction` می‌میرد** — wheel از دستورهای پشتیبانی‌نشدهٔ
+  CPU استفاده می‌کند. با `GGML_NATIVE=OFF`، `GGML_AVX2=OFF`، `GGML_FMA=OFF`،
+  `GGML_F16C=OFF` و `GGML_BMI2=OFF` دوباره بسازید (دستور کامل در
+  `docs/fa/llm.md`).
+- **`/health/` هنوز «در دسترس نیست» می‌گوید** — `run.sh` را دوباره اجرا کنید؛
+  وضعیت در هر فرایند کش می‌شود و `.env` هنگام شروع خوانده می‌شود.
+
+تولید متن را بیرون از رابط با `python manage.py shell` و
+`apps.llm.registry.resolve_llm_backend()` بیازمایید. برای بازگشت به کشف خودکار
+پروفایل، `LLM_MODEL_PATH` را خالی کنید.
+
 ## اجرای production شروع نمی‌شود
 
 `config.settings.prod` به `DJANGO_SECRET_KEY` در `.env` نیاز دارد:

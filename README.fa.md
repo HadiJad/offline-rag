@@ -23,14 +23,32 @@
 
 ## اجرای سریع (آنلاین)
 
+### نصب یک‌مرحله‌ای (VPS / شبکهٔ محلی / محلی)
+
+```bash
+sudo ./scripts/install.sh --lan --port 8000   # محیط مجازی تازه، وابستگی‌ها، .env، مهاجرت، مدیر و systemd
+```
+
+نصب‌کننده کاربر مدیر **`admin` / `admin+123456`** را می‌سازد (پس از اولین ورود
+گذرواژه را عوض کنید)، برای دسترسی شبکهٔ محلی/VPS روی `0.0.0.0` گوش می‌دهد و
+سرویس خودکار systemd نصب می‌کند. روی ماشین‌های بدون systemd از `--no-service`
+استفاده کنید. دستورهای چرخهٔ عمر: `./scripts/start.sh`، `./scripts/stop.sh`،
+`./scripts/restart.sh`، `./scripts/update.sh`، `./scripts/uninstall.sh`.
+نصب و اجرای کاملاً آفلاین با `./scripts/install.sh --offline --lan`.
+
+### اجرای توسعه
+
 ```bash
 ./scripts/setup.sh --dev --llm   # برای بازیابی برداری/رتبه‌بندی --ml هم اضافه کنید
 ./scripts/download_models.sh     # یک‌بار، با بررسی checksum
 ./scripts/run.sh                 # gunicorn + کارگر دریافت
 ```
 
-سپس <http://127.0.0.1:8000/> را باز کنید. توقف با دکمهٔ خروج، `Ctrl+C` یا
-`./scripts/stop.sh`. `make help` همین مراحل را به‌صورت هدف‌های Make نشان می‌دهد.
+سپس <http://127.0.0.1:8000/> را باز کنید، وارد شوید و از سربرگ برای تغییر
+زبان فارسی/انگلیسی (تقویم شمسی، ارقام فارسی)، پوستهٔ روشن/تاریک و خروج استفاده
+کنید. نشست پس از ۱۵ دقیقه بی‌فعالیتی به‌طور خودکار بسته می‌شود. توقف با دکمهٔ
+خروج، `Ctrl+C` یا `./scripts/stop.sh`. `make help` همین مراحل را به‌صورت
+هدف‌های Make نشان می‌دهد.
 
 پیشرفت زندهٔ بارگذاری فقط وقتی کارگر دریافت در حال اجراست نمایش داده می‌شود؛
 `run.sh` آن را اجرا می‌کند. بدون فایل مدل هم برنامه استخراج و بازیابی واژگانی را
@@ -75,6 +93,7 @@ python manage.py llm_status           # بررسی مدل محلی در صورت
 
 - انگلیسی: [`docs/en/`](docs/en/)
 - فارسی: [`docs/fa/`](docs/fa/)
+- راهنمای توسعه‌دهنده (مستقل): [`docs/DEVELOPMENT.en.md`](docs/DEVELOPMENT.en.md) · [`docs/DEVELOPMENT.fa.md`](docs/DEVELOPMENT.fa.md)
 - آزمون و ارزیابی: [`docs/en/testing.md`](docs/en/testing.md) · [`docs/fa/testing.md`](docs/fa/testing.md)
 - پیکربندی: [`docs/en/configuration.md`](docs/en/configuration.md) · [`docs/fa/configuration.md`](docs/fa/configuration.md)
 - سیاست امنیتی: [`SECURITY.md`](SECURITY.md)

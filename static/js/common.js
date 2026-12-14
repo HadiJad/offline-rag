@@ -337,6 +337,28 @@
   }
 
   document.addEventListener("click", function (event) {
+    const langToggle = event.target.closest("[data-lang-toggle]");
+    if (langToggle) {
+      const menu = langToggle.closest("[data-lang-menu]");
+      const open = menu && !menu.classList.contains("is-open");
+      document.querySelectorAll("[data-lang-menu].is-open").forEach(function (item) {
+        item.classList.remove("is-open");
+        const toggle = item.querySelector("[data-lang-toggle]");
+        if (toggle) toggle.setAttribute("aria-expanded", "false");
+      });
+      if (menu) {
+        menu.classList.toggle("is-open", open);
+        langToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      return;
+    }
+    if (!event.target.closest("[data-lang-menu]")) {
+      document.querySelectorAll("[data-lang-menu].is-open").forEach(function (item) {
+        item.classList.remove("is-open");
+        const toggle = item.querySelector("[data-lang-toggle]");
+        if (toggle) toggle.setAttribute("aria-expanded", "false");
+      });
+    }
     const close = event.target.closest("[data-dialog-close]");
     if (close) {
       closeDialog(close.closest("dialog"));
@@ -388,6 +410,18 @@
     if (select.matches && select.matches("[data-auto-submit]")) {
       if (select.form) select.form.submit();
     }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll("[data-lang-menu].is-open").forEach(function (item) {
+      item.classList.remove("is-open");
+      const toggle = item.querySelector("[data-lang-toggle]");
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      }
+    });
   });
 
   window.OfflineRAG = {

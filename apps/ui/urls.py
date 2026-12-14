@@ -2,11 +2,13 @@
 
 from django.urls import path
 
-from apps.ui import views
+from apps.ui import auth, views
 
 app_name = "ui"
 
 urlpatterns = [
+    path("login/", auth.login_view, name="login"),
+    path("logout/", auth.logout_view, name="logout"),
     path("", views.home, name="home"),
     path("documents/", views.documents, name="documents"),
     path("chat/", views.chat, name="chat"),

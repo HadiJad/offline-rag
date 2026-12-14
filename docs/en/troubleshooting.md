@@ -36,6 +36,34 @@ Models are intentionally not committed. Run `scripts/download_models.sh` on a
 connected machine, or copy a prepared `models/` directory. At runtime the app
 never downloads models.
 
+## “The local language model is unavailable”
+
+This message means the answer pipeline could not use a model; retrieval and
+document management still work. Check readiness first:
+
+```bash
+python manage.py llm_status --json
+```
+
+- **`llama-cpp-python is not installed`** — install
+  `requirements-llm.txt`. A prebuilt CPU wheel is fastest:
+  `pip install --only-binary=:all: --extra-index-url
+  https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python==0.3.38`.
+- **`Model directory not found` / `No GGUF model`** — place the GGUF in
+  `models/llm/` with the canonical name or set `LLM_MODEL_PATH` to an existing
+  local file. A smaller model (for example 1.5B Q4_K_M) is fine when RAM is
+  limited; the profile selects settings, not the filename.
+- **The process dies with `Illegal instruction`** — the wheel uses instructions
+  your CPU lacks. Build a portable wheel with `GGML_NATIVE=OFF`,
+  `GGML_AVX2=OFF`, `GGML_FMA=OFF`, `GGML_F16C=OFF` and `GGML_BMI2=OFF` (full
+  command in `docs/en/llm.md`).
+- **`/health/` still reports unavailable** — restart `run.sh`; the status is
+  cached per process and `.env` is read at startup.
+
+Test generation outside the UI with `python manage.py shell` and
+`apps.llm.registry.resolve_llm_backend()`. Remove the `LLM_MODEL_PATH` override
+to fall back to profile discovery.
+
 ## Production refuses to start
 
 `config.settings.prod` requires `DJANGO_SECRET_KEY` in `.env`:

@@ -198,10 +198,28 @@ Common status reasons:
 | `Unsupported LLM backend` | set `LLM_BACKEND=llama_cpp` |
 | `backend is disabled` | remove `LLM_BACKEND=disabled` |
 | context overflow at query time | reduce retrieved context/conversation history or raise `LLM_CONTEXT_SIZE` |
+| `Illegal instruction` while loading | the wheel targets newer CPU instructions; build with `GGML_NATIVE=OFF` and `GGML_AVX2=OFF` (see below) |
 
 Loading failures after a valid status usually mean an incompatible wheel, a
 corrupt file or insufficient RAM. Try the `small` profile and fewer threads.
 On memory pressure reduce `LLM_CONTEXT_SIZE` and `LLM_BATCH_SIZE`.
+
+### CPUs without AVX2/FMA/F16C/BMI2
+
+The prebuilt CPU wheel may crash with `Illegal instruction` on older x86-64
+processors (for example Sandy Bridge). Build a portable wheel against the
+lowest instruction set you need:
+
+```bash
+CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=OFF \
+  -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF" \
+  pip install --no-binary llama-cpp-python llama-cpp-python==0.3.38
+```
+
+The build needs a C++ toolchain and several minutes; keep
+`CMAKE_BUILD_PARALLEL_LEVEL` low on memory-constrained hosts. A GGUF smaller
+than the profile default (for example a 1.5B Q4_K_M file) works by pointing
+`LLM_MODEL_PATH` at it; the profile selects settings, not the file name.
 
 ## Tests
 

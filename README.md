@@ -23,14 +23,32 @@ citations to the original passages.
 
 ## Quick start (online)
 
+### One-shot install (VPS / LAN / local)
+
+```bash
+sudo ./scripts/install.sh --lan --port 8000   # fresh venv, deps, .env, migrate, admin, systemd
+```
+
+The installer creates the administrator **`admin` / `admin+123456`** (change it
+after the first login), binds to `0.0.0.0` for LAN/VPS access, and installs an
+auto-start systemd service. Use `--no-service` on machines without systemd.
+Lifecycle commands: `./scripts/start.sh`, `./scripts/stop.sh`,
+`./scripts/restart.sh`, `./scripts/update.sh`, `./scripts/uninstall.sh`.
+Install and run fully air-gapped with `./scripts/install.sh --offline --lan`.
+
+### Development run
+
 ```bash
 ./scripts/setup.sh --dev --llm   # add --ml for dense retrieval/reranking
 ./scripts/download_models.sh     # one-time, checksum-verified
 ./scripts/run.sh                 # gunicorn + ingestion worker
 ```
 
-Open <http://127.0.0.1:8000/>. Stop with the Exit button, `Ctrl+C`, or
-`./scripts/stop.sh`. `make help` lists the same steps as Make targets.
+Open <http://127.0.0.1:8000/>, sign in, and use the header to switch
+Persian/English (Jalali calendar, Persian digits), toggle light/dark, and sign
+out. The session expires after 15 minutes of inactivity. Stop with the Exit
+button, `Ctrl+C`, or `./scripts/stop.sh`. `make help` lists the same steps as
+Make targets.
 
 Uploads show live progress only while the ingestion worker is running; `run.sh`
 starts it. Without model files the app still ingests and retrieves lexically and
@@ -76,6 +94,7 @@ outbound connection. Ready-to-upload demo documents and questions are in
 
 - English: [`docs/en/`](docs/en/)
 - فارسی: [`docs/fa/`](docs/fa/)
+- Developer guide (standalone): [`docs/DEVELOPMENT.en.md`](docs/DEVELOPMENT.en.md) · [`docs/DEVELOPMENT.fa.md`](docs/DEVELOPMENT.fa.md)
 - Testing and evaluation: [`docs/en/testing.md`](docs/en/testing.md) · [`docs/fa/testing.md`](docs/fa/testing.md)
 - Configuration: [`docs/en/configuration.md`](docs/en/configuration.md) · [`docs/fa/configuration.md`](docs/fa/configuration.md)
 - Security policy: [`SECURITY.md`](SECURITY.md)

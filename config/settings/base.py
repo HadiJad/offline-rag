@@ -89,10 +89,15 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    # Pick a default language from the client country when the visitor has not
+    # chosen one explicitly.  Fully local: proxy headers or a local GeoIP DB.
+    "apps.ui.middleware.CountryLanguageMiddleware",
     "apps.ui.middleware.RuntimePreferencesMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Local login + inactivity timeout for every non-public route.
+    "apps.ui.middleware.SessionAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -137,8 +142,35 @@ DATABASES = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---------------------------------------------------------------------------
-# Authentication / sessions (no login by default; optional local login later)
+# Authentication / sessions
 # ---------------------------------------------------------------------------
+# The project ships with a local login page.  ``install.sh`` creates the
+# initial administrator, and every non-public page/API requires a session.
+LOGIN_URL = "ui:login"
+LOGIN_REDIRECT_URL = "ui:home"
+LOGOUT_REDIRECT_URL = "ui:login"
+LOGIN_REQUIRED = env_bool("LOGIN_REQUIRED", True)
+IDLE_SESSION_TIMEOUT_SECONDS = env_int("IDLE_SESSION_TIMEOUT_SECONDS", 900)
+SESSION_COOKIE_AGE = env_int("SESSION_COOKIE_AGE", 7 * 24 * 60 * 60)
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+# Routes that stay reachable without a session (login/logout itself, health
+# probes, static files, the local admin and the post-Exit page).
+LOGIN_EXEMPT_PREFIXES = env_list(
+    "LOGIN_EXEMPT_PREFIXES",
+    (
+        "/login/",
+        "/logout/",
+        "/language/",
+        "/health/",
+        "/admin/",
+        "/static/",
+        "/media/",
+        "/favicon.ico",
+        "/stopped/",
+    ),
+)
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -162,6 +194,26 @@ LOCALE_PATHS = [BASE_DIR / "locale"]
 USE_I18N = True
 USE_TZ = True
 TIME_ZONE = env_str("DJANGO_TIME_ZONE", "UTC")
+
+# Default language from the client's country.  No external request is made:
+# a reverse proxy may provide the country in a header, or a local GeoLite2
+# country database can be dropped in MODELS_DIR.  When the country is unknown,
+# loopback/private (LAN) clients use LANGUAGE_DEFAULT_FOR_LOCAL_IP and public
+# clients use LANGUAGE_DEFAULT_FOR_UNKNOWN_IP.  An explicit cookie always wins.
+IP_LANGUAGE_DETECTION = env_bool("IP_LANGUAGE_DETECTION", True)
+LANGUAGE_DEFAULT_FOR_LOCAL_IP = env_str("LANGUAGE_DEFAULT_FOR_LOCAL_IP", "fa")
+LANGUAGE_DEFAULT_FOR_UNKNOWN_IP = env_str("LANGUAGE_DEFAULT_FOR_UNKNOWN_IP", "en")
+COUNTRY_LANGUAGE_MAP = {"IR": "fa"}
+GEOIP_PATH = env_str("GEOIP_PATH", str(MODELS_DIR / "GeoLite2-Country.mmdb"))
+COUNTRY_HEADER_NAMES = env_list(
+    "COUNTRY_HEADER_NAMES",
+    (
+        "HTTP_CF_IPCOUNTRY",
+        "HTTP_X_COUNTRY_CODE",
+        "HTTP_X_GEOIP_COUNTRY",
+        "HTTP_X_GEOIP_COUNTRY_CODE",
+    ),
+)
 
 # ---------------------------------------------------------------------------
 # Static and media files (all frontend assets are vendored locally)

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+
+{% block title %}{% t 'login.title' %} · {% t 'app.name' %}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block main_class %}auth-shell{% endblock %}
+
+{% block content %}
+<section class="auth-card panel" aria-labelledby="login-title">
+  <div class="auth-head">
+    <span class="auth-lock" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg>
+    </span>
+    <h1 id="login-title">{% t 'login.title' %}</h1>
+    <p class="muted">{% t 'login.lead' %}</p>
+  </div>
+
+  {% if expired %}
+    <div class="notice notice-warn" role="alert">{% t 'login.expired' %}</div>
+  {% endif %}
+  {% if error %}
+    <div class="notice notice-bad" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <form class="auth-form" method="post" action="{% url 'ui:login' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">
+      <span class="field-label">{% t 'login.username' %}</span>
+      <input type="text" name="username" value="{{ username }}" autocomplete="username" required autofocus dir="ltr">
+    </label>
+    <label class="field">
+      <span class="field-label">{% t 'login.password' %}</span>
+      <input type="password" name="password" autocomplete="current-password" required dir="ltr">
+    </label>
+    <button class="button button-primary button-full" type="submit">{% t 'login.submit' %}</button>
+  </form>
+
+  <p class="muted small auth-hint">{% t 'login.hint' %}</p>
+</section>
+{% endblock %}

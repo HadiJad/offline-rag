@@ -18,6 +18,7 @@ in sync with `docs/fa/` and with the code.
 - [Web UI](ui.md) — bilingual pages, theme, streaming chat, sources, settings, Exit
 - [Run and stop](run.md) — supervisor, gunicorn/worker, PID files, Exit contract, logs
 - [Installation](installation.md) — online setup and air-gapped bundle
+- [Developer guide](../DEVELOPMENT.en.md) — auth, session timeout, language/calendar, pickers, table filters, lifecycle scripts
 - [Configuration](configuration.md) — every environment variable
 - [Persian/Arabic NLP](nlp.md) — normalization rules and rationale
 - [Testing and evaluation](testing.md) — test suites, eval harness, offline guard

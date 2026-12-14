@@ -196,10 +196,27 @@ curl -s http://127.0.0.1:8000/health/ | python -m json.tool
 | `Unsupported LLM backend` | `LLM_BACKEND=llama_cpp` بگذارید |
 | `backend is disabled` | `LLM_BACKEND=disabled` را بردارید |
 | سرریز زمینه هنگام پرسش | زمینه/تاریخچه را کم یا `LLM_CONTEXT_SIZE` را زیاد کنید |
+| `Illegal instruction` هنگام بارگذاری | wheel برای دستورهای جدیدتر CPU ساخته شده؛ با `GGML_NATIVE=OFF` و `GGML_AVX2=OFF` دوباره بسازید (پایین) |
 
 خطای بارگذاری پس از وضعیت معتبر معمولاً یعنی wheel ناسازگار، فایل خراب یا کمبود
 RAM. پروفایل `small` و رشته‌های کمتر را امتحان کنید. زیر فشار حافظه
 `LLM_CONTEXT_SIZE` و `LLM_BATCH_SIZE` را کم کنید.
+
+### پردازنده‌های بدون AVX2/FMA/F16C/BMI2
+
+wheel آمادهٔ CPU ممکن است روی پردازنده‌های قدیمی‌تر x86-64 (مثلاً Sandy Bridge)
+با `Illegal instruction` از کار بیفتد. یک wheel قابل‌حمل بسازید:
+
+```bash
+CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=OFF \
+  -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF" \
+  pip install --no-binary llama-cpp-python llama-cpp-python==0.3.38
+```
+
+ساخت به زنجیرهٔ ابزار C++ و چند دقیقه زمان نیاز دارد؛ روی ماشین کم‌حافظه
+`CMAKE_BUILD_PARALLEL_LEVEL` را پایین نگه دارید. فایل GGUF کوچک‌تر از پیش‌فرض
+پروفایل (مثلاً 1.5B با Q4_K_M) با تنظیم `LLM_MODEL_PATH` کار می‌کند؛ پروفایل
+تنظیمات را انتخاب می‌کند، نه نام فایل را.
 
 ## آزمون‌ها
 

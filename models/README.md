@@ -30,6 +30,15 @@ sizes and SHA-256 values live in `scripts/models.lock`;
 `scripts/download_models.sh` verifies them after every download, and
 `scripts/download_models.sh --verify-only` re-checks an existing tree.
 
+### Low-RAM override
+
+A host with less than ~4 GiB of RAM can use a smaller local GGUF, for example a
+Qwen2.5-1.5B-Instruct Q4_K_M file (Apache-2.0). Place it anywhere local and point
+`LLM_MODEL_PATH` at it; the selected profile still supplies context, thread and
+token limits. The file is not in `models.lock` because it is an operator-supplied
+override, and it must be copied offline like any other model. Readiness and
+`/health/` always report the exact file that will be loaded.
+
 ## Tesseract data (`models/tessdata/`)
 
 `scripts/download_models.sh --tessdata` installs `fas`, `ara`, `eng` and `osd`

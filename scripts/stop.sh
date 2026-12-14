@@ -6,6 +6,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
+# shellcheck source=lib/service.sh
+source "$SCRIPT_DIR/lib/service.sh"
 
 ROOT="$(offline_rag_root)"
 cd "$ROOT"
@@ -21,6 +23,7 @@ Removes stale PID files.  Exits 0 when nothing is running.
 Options:
   --timeout SECONDS     Seconds to wait before SIGKILL (default 30)
   --force               Signal a PID even if its command line does not look like run.sh
+  --local               Ignore systemd and stop the run.sh supervisor directly
   --dry-run             Show what would be signalled
   -h, --help            Show this help
 
@@ -31,12 +34,14 @@ EOF
 TIMEOUT=30
 FORCE=0
 DRY_RUN=0
+LOCAL=0
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --timeout) [ "$#" -ge 2 ] || die "--timeout needs a value"; TIMEOUT="$2"; shift ;;
         --timeout=*) TIMEOUT="${1#*=}" ;;
         --force) FORCE=1 ;;
+        --local) LOCAL=1 ;;
         --dry-run) DRY_RUN=1 ;;
         -h|--help) usage; exit 0 ;;
         *) die "unknown option: $1 (try --help)" ;;
@@ -47,6 +52,17 @@ done
 case "$TIMEOUT" in
     *[!0-9]*|"") die "invalid --timeout value" ;;
 esac
+
+if [ "$LOCAL" -eq 0 ] && service_exists && systemd_available && service_active; then
+    if [ "$DRY_RUN" -eq 1 ]; then
+        info "Would stop systemd service $SERVICE_NAME.service"
+        exit 0
+    fi
+    info "Stopping systemd service $SERVICE_NAME.service"
+    run_systemctl stop "$SERVICE_NAME.service" || die "systemctl stop failed"
+    info "Stopped."
+    exit 0
+fi
 
 PID_FILE="${SUPERVISOR_PID_FILE:-}"
 PY="$(venv_python "$ROOT" || true)"
