@@ -12,6 +12,7 @@ uses before generation is enabled.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import logging
 import threading
@@ -28,6 +29,12 @@ from apps.llm.base import (
     LLMUnavailableError,
 )
 from apps.llm.llama_cpp_backend import LlamaCppBackend
+from apps.llm.openai_compatible import (
+    OnlineConfigError,
+    OpenAICompatibleBackend,
+    online_config_from_settings,
+    validate_online_config,
+)
 from apps.llm.profiles import (
     ModelProfileError,
     human_size,
@@ -37,7 +44,8 @@ from apps.llm.profiles import (
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_BACKENDS = frozenset({"llama_cpp"})
+ONLINE_BACKEND = "openai_compatible"
+SUPPORTED_BACKENDS = frozenset({"llama_cpp", ONLINE_BACKEND})
 DISABLED_BACKENDS = frozenset({"disabled", "none"})
 
 _backend_lock = threading.RLock()
@@ -50,8 +58,30 @@ def _setting(name: str, default):
 
 
 def _selected_backend(backend: str | None = None) -> str:
+    if backend is None and bool(_setting("ONLINE_LLM_ENABLED", False)):
+        return ONLINE_BACKEND
     value = str(backend if backend is not None else _setting("LLM_BACKEND", "llama_cpp"))
     return value.strip().lower()
+
+
+def _online_status(selected_backend: str, raw_profile: str) -> LLMStatus:
+    config = online_config_from_settings(settings)
+    ready, reason = validate_online_config(config)
+    return LLMStatus(
+        backend=selected_backend,
+        profile="online",
+        model_path="",
+        model_name=config["model"],
+        model_size_bytes=0,
+        context_size=int(config["context_size"]),
+        available=ready,
+        reason=reason,
+        package_available=True,
+        gpu_layers=0,
+        device="online",
+        provider=config["provider"],
+        online=True,
+    )
 
 
 def package_available() -> bool:
@@ -85,6 +115,8 @@ def llm_status(
 
     selected_backend = _selected_backend(backend)
     raw_profile = str(profile if profile is not None else _setting("LLM_PROFILE", "small"))
+    if selected_backend == ONLINE_BACKEND:
+        return _online_status(selected_backend, raw_profile)
     try:
         selected_profile = normalize_profile(raw_profile)
         info = resolve_model_file(selected_profile, explicit_path=model_path)
@@ -137,6 +169,11 @@ def describe_status(status: LLMStatus) -> str:
     """One-line log/CLI description (no secret data)."""
 
     if status.available:
+        if status.online:
+            return (
+                f"LLM ready: online {status.provider or 'provider'} "
+                f"{status.model_name} (context {status.context_size})"
+            )
         return (
             f"LLM ready: {status.profile} {status.model_name} "
             f"({human_size(status.model_size_bytes)}, {status.device}, "
@@ -164,6 +201,8 @@ def public_llm_status(
         "reason": status.reason,
         "package_available": status.package_available,
         "device": status.device,
+        "provider": status.provider,
+        "online": status.online,
     }
 
 
@@ -186,8 +225,28 @@ def resolve_llm_backend(
         raise LLMUnavailableError("LLM backend is disabled by configuration")
     if selected_backend not in SUPPORTED_BACKENDS:
         raise ValueError(
-            f"Unsupported LLM backend {selected_backend!r}; expected llama_cpp"
+            f"Unsupported LLM backend {selected_backend!r}; expected llama_cpp "
+            f"or {ONLINE_BACKEND}"
         )
+    if selected_backend == ONLINE_BACKEND:
+        config = online_config_from_settings(settings)
+        ready, reason = validate_online_config(config)
+        if not ready:
+            raise LLMUnavailableError(reason or "Online LLM provider is not configured")
+        try:
+            return OpenAICompatibleBackend(
+                base_url=config["base_url"],
+                model=config["model"],
+                api_key=config["api_key"],
+                provider=config["provider"],
+                context_size=int(
+                    context_size if context_size is not None else config["context_size"]
+                ),
+                timeout=float(config["timeout"]),
+                default_options=options or _default_options(),
+            )
+        except (OnlineConfigError, ValueError) as exc:
+            raise LLMUnavailableError(str(exc)) from exc
     selected_profile = normalize_profile(profile)
     info = resolve_model_file(selected_profile, explicit_path=model_path)
     if not info.available:
@@ -225,15 +284,24 @@ def get_llm_backend(**kwargs) -> LLMBackend:
 
     global _cached_backend, _cached_key
     selected_profile = normalize_profile(kwargs.get("profile"))
+    online = online_config_from_settings(settings)
+    api_key_hash = hashlib.sha256(online["api_key"].encode("utf-8")).hexdigest()
     key = (
         _selected_backend(kwargs.get("backend")),
         selected_profile,
         str(kwargs.get("model_path") or _setting("LLM_MODEL_PATH", "")),
+        str(_setting("LLM_LOCAL_MODEL", "") or ""),
         int(kwargs.get("context_size") or _setting("LLM_CONTEXT_SIZE", DEFAULT_CONTEXT_SIZE)),
         int(kwargs.get("threads") or _setting("LLM_THREADS", 2)),
         int(kwargs.get("gpu_layers") if kwargs.get("gpu_layers") is not None else _setting("LLM_GPU_LAYERS", 0)),
         int(kwargs.get("batch_size") or _setting("LLM_BATCH_SIZE", 512)),
         str(kwargs.get("chat_format") or _setting("LLM_CHAT_FORMAT", "auto")),
+        online["enabled"],
+        online["provider"],
+        online["base_url"],
+        api_key_hash,
+        online["model"],
+        online["timeout"],
     )
     with _backend_lock:
         if _cached_backend is not None and _cached_key == key:
@@ -267,6 +335,7 @@ def reset_llm_backend() -> None:
 
 __all__ = [
     "DISABLED_BACKENDS",
+    "ONLINE_BACKEND",
     "SUPPORTED_BACKENDS",
     "describe_status",
     "default_generation_options",

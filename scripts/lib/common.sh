@@ -47,6 +47,48 @@ require_venv() {
     printf '%s\n' "$python"
 }
 
+llm_runtime_installed() {
+    local python="$1"
+    "$python" -c 'import importlib.util, sys; sys.exit(0 if importlib.util.find_spec("llama_cpp") else 1)' \
+        >/dev/null 2>&1
+}
+
+# Install llama-cpp-python.  Networked installs try the prebuilt CPU wheel
+# first (no C++ toolchain needed); offline installs use the supplied wheels or
+# fall back to a local build when possible.  Returns non-zero when the runtime
+# is still missing so callers can warn without aborting the whole installation.
+install_llm_runtime() {
+    local python="$1" root="$2"
+    shift 2
+    if llm_runtime_installed "$python"; then
+        info "llama.cpp runtime already installed"
+        return 0
+    fi
+    local offline=0 arg
+    for arg in "$@"; do
+        case "$arg" in
+            --no-index) offline=1 ;;
+        esac
+    done
+    if [ "$offline" -eq 0 ]; then
+        if "$python" -m pip install "$@" \
+            --only-binary=:all: \
+            --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+            -r "$root/requirements-llm.txt"; then
+            info "llama.cpp runtime installed (prebuilt CPU wheel)"
+            return 0
+        fi
+        warn "Prebuilt llama-cpp-python wheel was not available; trying a local build"
+    fi
+    if "$python" -m pip install "$@" -r "$root/requirements-llm.txt"; then
+        info "llama.cpp runtime installed"
+        return 0
+    fi
+    warn "Could not install llama-cpp-python; local models cannot generate answers yet"
+    warn "Install requirements-llm.txt manually or supply a matching wheel with --offline-wheels"
+    return 1
+}
+
 file_size() {
     local path="$1"
     if stat -c%s -- "$path" >/dev/null 2>&1; then

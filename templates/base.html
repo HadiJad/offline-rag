@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="same-origin">
   <title>{% block title %}{% t 'app.name' %}{% endblock %}</title>
   <script>
     (function () {
@@ -48,6 +48,16 @@
     </div>
 
     <div class="header-actions">
+      {% if ONLINE_LLM.enabled %}
+        <a class="icon-button online-indicator" id="online-llm-indicator" href="{% url 'ui:settings' %}#online-llm"
+           data-state="checking" data-online-status-url="{% url 'ui:api_online_llm_status' %}"
+           title="{% t 'settings.online_checking' %}" aria-label="{% t 'settings.online_checking' %}">
+          <svg class="online-icon-cloud" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.3 4.4 4.4 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <svg class="online-icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="online-icon-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span class="visually-hidden" id="online-llm-indicator-label">{% t 'settings.online_checking' %}</span>
+        </a>
+      {% endif %}
       <div class="lang-menu" data-lang-menu>
         <button class="icon-button lang-toggle" type="button" data-lang-toggle
                 aria-haspopup="true" aria-expanded="false"
@@ -109,14 +119,6 @@
             </svg>
           </button>
         </form>
-        {% if request.resolver_match.url_name != 'login' %}
-          <form class="exit-form" method="post" action="{% url 'ui:exit' %}" data-confirm="{% t 'exit.confirm' %}">
-            {% csrf_token %}
-            <button class="button button-danger button-small" type="submit" title="{% t 'exit.local_only' %}">
-              {% t 'nav.exit' %}
-            </button>
-          </form>
-        {% endif %}
       {% endif %}
     </div>
   </header>

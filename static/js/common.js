@@ -260,6 +260,36 @@
     return t("chat.source_page", { page: source.page_start });
   }
 
+  const COPY_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+
+  function copyIconButton(labelKey, attribute) {
+    const label = t(labelKey);
+    const button = element("button", "icon-button icon-button-small copy-button");
+    button.type = "button";
+    button.setAttribute(attribute, "");
+    button.setAttribute("title", label);
+    button.setAttribute("aria-label", label);
+    button.innerHTML = COPY_ICON;
+    return button;
+  }
+
+  function sourceSection(titleText, copyAttribute, copyLabelKey, content) {
+    const section = element("section", "source-section");
+    const head = element("div", "source-section-head");
+    head.appendChild(element("h4", "", titleText));
+    head.appendChild(copyIconButton(copyLabelKey, copyAttribute));
+    section.appendChild(head);
+    section.appendChild(content);
+    return section;
+  }
+
+  function copyAndNotify(text) {
+    return copyText(text).then(function (ok) {
+      toast(ok ? t("common.copied") : t("common.error"), ok ? "good" : "bad");
+    });
+  }
+
   async function openSource(documentId, chunkId, quote) {
     const dialog = document.getElementById("source-dialog");
     const body = document.getElementById("source-dialog-body");
@@ -287,10 +317,15 @@
       if (quote) {
         const quoteBox = element("blockquote", "source-quote", quote);
         quoteBox.setAttribute("dir", "auto");
-        body.appendChild(element("h4", "", t("source.quote")));
-        body.appendChild(quoteBox);
+        body.appendChild(
+          sourceSection(
+            t("source.quote"),
+            "data-copy-source-quote",
+            "source.copy_quote",
+            quoteBox
+          )
+        );
       }
-      body.appendChild(element("h4", "", t("source.full_text")));
       const pre = element("div", "source-full-text");
       pre.setAttribute("dir", "auto");
       if (payload.highlight && payload.matched) {
@@ -298,7 +333,14 @@
       } else {
         pre.textContent = chunk.text || "";
       }
-      body.appendChild(pre);
+      body.appendChild(
+        sourceSection(
+          t("source.full_text"),
+          "data-copy-source-full",
+          "source.copy_full_text",
+          pre
+        )
+      );
       const note = element(
         "p",
         "muted small",
@@ -334,6 +376,59 @@
     }
     area.remove();
     return copied;
+  }
+
+  function refreshOnlineIndicator() {
+    const indicator = document.querySelector("[data-online-status-url]");
+    if (!indicator) return;
+    const isSettingsPage = document.body.classList.contains("page-settings");
+    if (isSettingsPage) return;
+    function apply(state, payload) {
+      indicator.setAttribute("data-state", state);
+      let label = t("settings.online_disconnected");
+      if (state === "connected") {
+        const parts = [t("settings.online_connected")];
+        if (payload && payload.provider) parts.push(payload.provider);
+        if (payload && payload.model) parts.push(payload.model);
+        label = parts.join(" · ");
+      } else if (state === "checking") {
+        label = t("settings.online_checking");
+      } else if (state === "disabled") {
+        label = t("settings.online_disabled");
+      } else if (state === "not_configured") {
+        label = t("settings.online_not_configured");
+      }
+      indicator.setAttribute("title", label);
+      indicator.setAttribute("aria-label", label);
+      const hidden = document.getElementById("online-llm-indicator-label");
+      if (hidden) hidden.textContent = label;
+    }
+    apply("checking", null);
+    fetch(indicator.getAttribute("data-online-status-url"), {
+      credentials: "same-origin",
+      headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
+    }).then(function (response) {
+      if (!response.ok) throw new Error("status");
+      return response.json();
+    }).then(function (payload) {
+      if (!payload.enabled) {
+        apply("disabled", payload);
+      } else if (!payload.configured) {
+        apply("not_configured", payload);
+      } else if (payload.connected) {
+        apply("connected", payload);
+      } else {
+        apply("disconnected", payload);
+      }
+    }).catch(function () {
+      apply("disconnected", null);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", refreshOnlineIndicator);
+  } else {
+    refreshOnlineIndicator();
   }
 
   document.addEventListener("click", function (event) {
@@ -373,11 +468,62 @@
       );
       return;
     }
+    const copySourceQuote = event.target.closest("[data-copy-source-quote]");
+    if (copySourceQuote) {
+      const section = copySourceQuote.closest(".source-section");
+      const quoteNode = section ? section.querySelector(".source-quote") : null;
+      copyAndNotify(quoteNode ? quoteNode.textContent : "");
+      return;
+    }
+    const copySourceFull = event.target.closest("[data-copy-source-full]");
+    if (copySourceFull) {
+      const section = copySourceFull.closest(".source-section");
+      const fullNode = section ? section.querySelector(".source-full-text") : null;
+      copyAndNotify(fullNode ? fullNode.textContent : "");
+      return;
+    }
     const copy = event.target.closest("[data-copy-answer]");
     if (copy) {
       const turn = copy.closest(".turn");
       const answer = turn ? turn.querySelector(".answer-text") : null;
       copyText(answer ? answer.textContent : "").then(function (ok) {
+        toast(ok ? t("common.copied") : t("common.error"), ok ? "good" : "bad");
+      });
+      return;
+    }
+    const copyQuestion = event.target.closest("[data-copy-question]");
+    if (copyQuestion) {
+      const turn = copyQuestion.closest(".turn");
+      const question = turn ? turn.querySelector(".turn-text") : null;
+      copyText(question ? question.textContent : "").then(function (ok) {
+        toast(ok ? t("common.copied") : t("common.error"), ok ? "good" : "bad");
+      });
+      return;
+    }
+    const copySources = event.target.closest("[data-copy-sources]");
+    if (copySources) {
+      const sources = copySources.closest(".sources");
+      const lines = [];
+      if (sources) {
+        sources.querySelectorAll(".source-list > li").forEach(function (item, index) {
+          const label = item.querySelector(".source-label");
+          const name = item.querySelector(".source-name");
+          const meta = Array.from(item.querySelectorAll(".source-meta"))
+            .map(function (node) { return node.textContent.trim(); })
+            .filter(Boolean);
+          let header = (label ? label.textContent.trim() : "[" + (index + 1) + "]");
+          if (name && name.textContent.trim()) header += " " + name.textContent.trim();
+          if (meta.length) header += " (" + meta.join(", ") + ")";
+          lines.push(header);
+          const sourceLink = item.querySelector(".source-link");
+          const quote = item.querySelector("blockquote");
+          const quoteText =
+            (quote && quote.textContent.trim()) ||
+            (sourceLink && (sourceLink.getAttribute("data-source-quote") || "").trim());
+          if (quoteText) lines.push(quoteText);
+        });
+      }
+      copyText(lines.join("\n")).then(function (ok) {
         toast(ok ? t("common.copied") : t("common.error"), ok ? "good" : "bad");
       });
       return;

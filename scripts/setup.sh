@@ -123,8 +123,12 @@ if [ "$WITH_DEV" -eq 1 ]; then
     pip_install -r "$ROOT/requirements-dev.txt"
 fi
 if [ "$WITH_LLM" -eq 1 ]; then
-    info "Installing llama-cpp-python (this can compile C++ sources)"
-    pip_install -r "$ROOT/requirements-llm.txt"
+    info "Installing llama-cpp-python (prebuilt CPU wheel when available)"
+    if [ "${#PIP_FLAGS[@]}" -gt 0 ]; then
+        install_llm_runtime "$PY" "$ROOT" "${PIP_FLAGS[@]}" || true
+    else
+        install_llm_runtime "$PY" "$ROOT" || true
+    fi
 fi
 if [ "$WITH_ML" -eq 1 ]; then
     info "Installing sentence-transformers/torch (large download)"

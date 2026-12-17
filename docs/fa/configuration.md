@@ -47,6 +47,7 @@
 | `QA_CONTEXT_SAFETY_TOKENS` | `128` | حاشیهٔ ایمنی زمینه |
 | `QA_CONTEXT_MAX_TOKENS` | `0` | سقف اضافی شواهد؛ ۰ = مشتق از تنظیمات LLM |
 | `QA_DIRECT_MODE_ENABLED` | `1` | اجازهٔ حالت مستقیم تأییدشده |
+| `QA_MODEL_ONLY_MODE` | `0` | پاسخ فقط از مدل، بدون بازیابی سند و بانک پرسش |
 | `QA_REWRITE_MAX_TOKENS` | `96` | بودجهٔ خروجی بازنویسی پرسش پیرو |
 | `QA_REWRITE_MAX_CHARS` | `320` | سقف طول بازنویسی پذیرفته‌شده |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | پوشهٔ مدل امبدینگ محلی |

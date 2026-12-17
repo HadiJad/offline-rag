@@ -25,6 +25,7 @@ Safety rules:
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
@@ -295,6 +296,7 @@ class QAResult:
     turn_id: int | None = None
     requires_confirmation: bool = False
     confirmation: dict = field(default_factory=dict)
+    model_only: bool = False
 
     @property
     def ok(self) -> bool:
@@ -325,6 +327,7 @@ class QAResult:
             "turn_id": self.turn_id,
             "requires_confirmation": self.requires_confirmation,
             "confirmation": dict(self.confirmation),
+            "model_only": self.model_only,
         }
 
 
@@ -347,6 +350,7 @@ class _Prepared:
     exam: ExamAnswer | None = None
     warnings: list[str] = field(default_factory=list)
     direct_confirmed: bool = False
+    model_only: bool = False
 
 
 def _dedupe(values: Sequence[str]) -> list[str]:
@@ -396,6 +400,170 @@ def _citations_from_report(
         data["verified"] = identifier in quotes
         citations.append(data)
     return citations
+
+
+_ANSWER_MARKER_RE = re.compile(r"(?:ANSWER|پاسخ|جواب)\s*[:：]", re.IGNORECASE)
+_SECTION_MARKER_RE = re.compile(
+    r"\b(?:SOURCES|QUOTES)\s*:"
+    r"|(?:^|\n)\s*[*_#>\-\s]*(?:منابع|نقل\s*قول)\s*[:：]"
+)
+_STREAM_HOLD_CHARS = 24
+_STREAM_PREAMBLE_LIMIT = 200
+
+
+class _AnswerStreamFilter:
+    """Project streamed model tokens onto the ANSWER body shown in the UI.
+
+    The model is asked for structured ``ANSWER:`` / ``SOURCES:`` / ``QUOTES:``
+    output.  The UI should only display the answer body while generating, so
+    this filter drops any preamble before the ``ANSWER:`` marker and stops at
+    the ``SOURCES:``/``QUOTES:`` sections.  Unstructured answers (no marker)
+    pass through once enough text has arrived.
+    """
+
+    def __init__(self) -> None:
+        self._buffer = ""
+        self._state = "preamble"
+        self._started = False
+
+    def _emit(self, text: str) -> str:
+        if not self._started:
+            text = text.lstrip("\n \t")
+            self._started = bool(text)
+        return text
+
+    def feed(self, text: str) -> str:
+        if not text or self._state == "done":
+            return ""
+        self._buffer += text
+        if self._state == "preamble":
+            match = _ANSWER_MARKER_RE.search(self._buffer)
+            if match is not None:
+                self._buffer = self._buffer[match.end() :]
+                self._state = "answer"
+            elif len(self._buffer) >= _STREAM_PREAMBLE_LIMIT:
+                self._state = "answer"
+            else:
+                return ""
+        boundary = _SECTION_MARKER_RE.search(self._buffer)
+        if boundary is not None:
+            output = self._buffer[: boundary.start()].rstrip()
+            self._buffer = ""
+            self._state = "done"
+            return self._emit(output)
+        if len(self._buffer) > _STREAM_HOLD_CHARS:
+            output = self._buffer[:-_STREAM_HOLD_CHARS]
+            self._buffer = self._buffer[-_STREAM_HOLD_CHARS :]
+            return self._emit(output)
+        return ""
+
+    def flush(self) -> str:
+        if self._state == "done":
+            return ""
+        output = self._buffer
+        self._buffer = ""
+        self._state = "done"
+        return self._emit(output)
+
+
+_LOOP_MAX_UNIT_CHARS = 48
+_LOOP_MIN_REPEATS = 3
+_LOOP_MIN_BLOCK_CHARS = 36
+_LOOP_WINDOW_CHARS = 640
+_LOOP_CHECK_EVERY_CHARS = 8
+_LOOP_RE = re.compile(
+    rf"(.{{1,{_LOOP_MAX_UNIT_CHARS}}}?)\1{{{_LOOP_MIN_REPEATS - 1},}}",
+    re.DOTALL,
+)
+_REPETITION_WARNING = "repetition_truncated"
+
+
+def _find_repeated_tail(text: str) -> int | None:
+    """Return the start index of a degenerate repeated block in ``text``.
+
+    Small quantized instruction models occasionally fall into a decoding loop
+    (for example emitting the same token or phrase dozens of times).  The
+    pattern below looks for any unit of up to ``_LOOP_MAX_UNIT_CHARS`` repeated
+    at least three times consecutively within the trailing window and returns
+    the position where that run began.  Whitespace-only runs and very short
+    blocks are ignored so normal punctuation or lists do not trip it.
+    """
+
+    if len(text) < _LOOP_MIN_BLOCK_CHARS:
+        return None
+    window = text[-_LOOP_WINDOW_CHARS:]
+    offset = len(text) - len(window)
+    for match in _LOOP_RE.finditer(window):
+        if match.end() - match.start() < _LOOP_MIN_BLOCK_CHARS:
+            continue
+        unit = match.group(1)
+        if not unit.strip():
+            continue
+        return offset + match.start()
+    return None
+
+
+class _RepetitionGuard:
+    """Detect and cut degenerate model decoding loops while streaming."""
+
+    def __init__(self) -> None:
+        self._text = ""
+        self._last_check = 0
+        self._cut: int | None = None
+
+    @property
+    def tripped(self) -> bool:
+        return self._cut is not None
+
+    @property
+    def output(self) -> str:
+        """The safe accumulated text: everything before any detected loop."""
+
+        if self._cut is None:
+            return self._text
+        return self._text[: self._cut]
+
+    def feed(self, text: str) -> str:
+        if self.tripped or not text:
+            return ""
+        start = len(self._text)
+        self._text += text
+        if len(self._text) - self._last_check < _LOOP_CHECK_EVERY_CHARS:
+            return text
+        self._last_check = len(self._text)
+        cut = _find_repeated_tail(self._text)
+        if cut is None:
+            return text
+        self._cut = cut
+        if cut <= start:
+            return ""
+        return self._text[start:cut]
+
+    def flush(self) -> str:
+        return ""
+
+
+class _CombinedCancellation:
+    """Cancellation token that also honours an internal loop-guard stop."""
+
+    def __init__(self, external: CancellationToken | None = None) -> None:
+        self._external = external
+        self._local = CancellationToken()
+
+    def cancel(self) -> None:
+        self._local.cancel()
+
+    def reset(self) -> None:
+        self._local.reset()
+
+    @property
+    def is_cancelled(self) -> bool:
+        if self._local.is_cancelled:
+            return True
+        return bool(self._external is not None and self._external.is_cancelled)
+
+    def __bool__(self) -> bool:
+        return self.is_cancelled
 
 
 class QAPipeline:
@@ -569,6 +737,11 @@ class QAPipeline:
         for attempt in range(retries + 1):
             parts: list[str] = []
             cancelled = False
+            stream_filter = (
+                _AnswerStreamFilter() if prepared.mode != MODE_DIRECT else None
+            )
+            guard = _RepetitionGuard()
+            stop_token = _CombinedCancellation(cancellation)
             try:
                 if cancellation is not None and cancellation.is_cancelled:
                     cancelled = True
@@ -576,15 +749,22 @@ class QAPipeline:
                     for delta in prepared.backend.generate(
                         messages,
                         options=default_generation_options(),
-                        cancellation=cancellation,
+                        cancellation=stop_token,
                     ):
                         if cancellation is not None and cancellation.is_cancelled:
                             cancelled = True
                             break
                         text = str(delta)
-                        parts.append(text)
-                        if text:
-                            yield {"type": "delta", "text": text}
+                        safe = guard.feed(text)
+                        if safe:
+                            parts.append(safe)
+                            visible = stream_filter.feed(safe) if stream_filter else safe
+                            if visible:
+                                yield {"type": "delta", "text": visible}
+                        if guard.tripped:
+                            if _REPETITION_WARNING not in prepared.warnings:
+                                prepared.warnings.append(_REPETITION_WARNING)
+                            break
                     if cancellation is not None and cancellation.is_cancelled:
                         cancelled = True
             except LLMContextOverflowError as exc:
@@ -619,7 +799,10 @@ class QAPipeline:
                     warnings=_dedupe(prepared.warnings + ["generation_cancelled"]),
                 )
                 break
-            raw = "".join(parts)
+            tail = stream_filter.flush() if stream_filter else ""
+            if tail:
+                yield {"type": "delta", "text": tail}
+            raw = guard.output
             result, retry_messages = self._evaluate(prepared, raw, attempt, retries)
             if result is not None or retry_messages is None:
                 break
@@ -690,6 +873,27 @@ class QAPipeline:
                 status=STATUS_CANCELLED,
                 reason="cancelled",
             )
+
+        # Settings-controlled model-only mode answers directly with the
+        # selected local or online model.  It deliberately skips exam lookup,
+        # retrieval and the direct-mode confirmation step.
+        if _setting_bool("QA_MODEL_ONLY_MODE", False):
+            prepared.mode = MODE_DIRECT
+            prepared.model_only = True
+            history = load_history(active_conversation) if use_history else []
+            backend, error = self._resolve_backend()
+            if backend is None:
+                return prepared, self._build_result(
+                    prepared,
+                    status=STATUS_ERROR,
+                    reason="llm_unavailable",
+                    warnings=[error] if error else [],
+                )
+            prepared.backend = backend
+            prepared.messages = self._direct_messages(
+                raw_question, history, prompt_language
+            )
+            return prepared, None
 
         direct_requested = direct_mode or (
             normalized_filters.document_ids is not None
@@ -1101,6 +1305,7 @@ class QAPipeline:
                 if requires_confirmation or reason == "confirmation_required"
                 else {}
             ),
+            model_only=prepared.model_only,
         )
 
     # ------------------------------------------------------------------
@@ -1119,18 +1324,26 @@ class QAPipeline:
         if cancellation is not None and cancellation.is_cancelled:
             return "", True
         parts: list[str] = []
+        guard = _RepetitionGuard()
+        stop_token = _CombinedCancellation(cancellation)
         for delta in prepared.backend.generate(
             messages,
             options=default_generation_options(),
-            cancellation=cancellation,
+            cancellation=stop_token,
         ):
             if cancellation is not None and cancellation.is_cancelled:
-                return "".join(parts), True
+                return guard.output, True
             text = str(delta)
-            parts.append(text)
-            if on_delta is not None and text:
-                on_delta(text)
-        return "".join(parts), bool(cancellation is not None and cancellation.is_cancelled)
+            safe = guard.feed(text)
+            if safe:
+                parts.append(safe)
+                if on_delta is not None and safe:
+                    on_delta(safe)
+            if guard.tripped:
+                if _REPETITION_WARNING not in prepared.warnings:
+                    prepared.warnings.append(_REPETITION_WARNING)
+                break
+        return guard.output, bool(cancellation is not None and cancellation.is_cancelled)
 
     def _resolve_backend(self) -> tuple[LLMBackend | None, str]:
         if self._backend is not None:
@@ -1201,6 +1414,7 @@ class QAPipeline:
             },
             "prompt_version": prompt_version(),
             "direct_confirmed": prepared.direct_confirmed,
+            "model_only": prepared.model_only,
             "filters": {
                 "document_ids": (
                     list(prepared.filters.document_ids)

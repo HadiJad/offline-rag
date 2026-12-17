@@ -20,6 +20,12 @@ From a fresh checkout:
 ./scripts/run.sh
 ```
 
+`scripts/install.sh` installs the base requirements plus the
+`llama-cpp-python` runtime automatically (preferring the prebuilt CPU wheel
+from the llama-cpp-python index), so local GGUF models under `models/llm`
+become answer-capable without a compiler on supported platforms. Use
+`--offline-wheels DIR` with a matching wheel for air-gapped installs.
+
 `scripts/setup.sh` is idempotent: it creates or reuses `.venv`, installs
 `requirements.txt` (Django, gunicorn, WhiteNoise, parsers, FAISS), optionally
 `requirements-dev.txt`, `requirements-llm.txt` and `requirements-ml.txt`,

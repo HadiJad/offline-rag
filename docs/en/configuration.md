@@ -47,6 +47,7 @@ environment wins). Defaults are safe for a local single-user install.
 | `QA_CONTEXT_SAFETY_TOKENS` | `128` | Reserved context margin |
 | `QA_CONTEXT_MAX_TOKENS` | `0` | Extra evidence cap; 0 = derive from LLM settings |
 | `QA_DIRECT_MODE_ENABLED` | `1` | Allow confirmed direct-model mode |
+| `QA_MODEL_ONLY_MODE` | `0` | Answer only with the model, skipping document retrieval and exams |
 | `QA_REWRITE_MAX_TOKENS` | `96` | Follow-up rewrite output budget |
 | `QA_REWRITE_MAX_CHARS` | `320` | Accepted rewrite length |
 | `EMBEDDING_MODEL_PATH` | `./models/bge-m3` | Local embedding model directory |

@@ -9,6 +9,7 @@
   const empty = document.getElementById("documents-empty");
   const libraryCount = document.getElementById("library-count");
   const scopeDocuments = document.getElementById("scope-documents");
+  const scopeSelection = document.getElementById("scope-selection");
   const scopeCount = document.getElementById("scope-count");
   const scopeSummary = document.getElementById("scope-summary");
   const pollStatus = document.getElementById("poll-status");
@@ -67,8 +68,27 @@
     return scope;
   }
 
+  function readyIds() {
+    return api.readyDocuments(documents).map(function (document) { return document.id; });
+  }
+
+  function enabledScopeIds() {
+    const ready = readyIds();
+    if (scope.mode === "all") return ready;
+    if (scope.mode === "selected") return ready.filter(function (id) {
+      return scope.ids.indexOf(id) >= 0;
+    });
+    return [];
+  }
+
+  function isDocumentEnabled(document) {
+    if (!document || !document.ready) return false;
+    return enabledScopeIds().indexOf(document.id) >= 0;
+  }
+
   function renderScope() {
     filterScope();
+    if (!scopeSelection) return;
     scopeDocuments.textContent = "";
     const ready = api.readyDocuments(documents);
     scopeCount.textContent = String(ready.length);
@@ -76,16 +96,19 @@
     radios.forEach(function (radio) {
       radio.checked = radio.value === scope.mode;
     });
+    scopeSelection.hidden = false;
+    const enabledIds = enabledScopeIds();
 
     if (!documents.length) {
       scopeDocuments.appendChild(api.element("p", "muted small", api.t("docs.empty")));
     }
     documents.forEach(function (document) {
-      const row = api.element("label", "scope-row");
+      const enabled = enabledIds.indexOf(document.id) >= 0;
+      const row = api.element("label", "scope-row" + (enabled ? " is-enabled" : ""));
       const input = document.createElement("input");
       input.type = "checkbox";
       input.value = String(document.id);
-      input.checked = scope.ids.indexOf(document.id) >= 0;
+      input.checked = enabled;
       input.disabled = !document.ready;
       input.setAttribute("data-scope-document", String(document.id));
       const text = api.element("span", "scope-row-text");
@@ -99,6 +122,9 @@
       );
       row.appendChild(input);
       row.appendChild(text);
+      row.appendChild(
+        api.element("span", "scope-row-state", api.t(enabled ? "docs.scope_on" : "docs.scope_off"))
+      );
       if (!document.ready) row.classList.add("scope-row-disabled");
       scopeDocuments.appendChild(row);
     });
@@ -107,11 +133,33 @@
       scopeSummary.textContent = api.t("docs.scope_summary_none");
     } else if (scope.mode === "selected") {
       scopeSummary.textContent = api.t("docs.scope_summary_selected", {
-        count: api.selectedIds(documents, scope).length,
+        count: enabledIds.length,
       });
     } else {
       scopeSummary.textContent = api.t("docs.scope_summary_all", { count: ready.length });
     }
+  }
+
+  function scopeToggleButton(document) {
+    if (!document.ready) return null;
+    const enabled = isDocumentEnabled(document);
+    const title = api.t(
+      enabled ? "docs.scope_disable_document" : "docs.scope_enable_document"
+    );
+    const label = api.t(enabled ? "docs.scope_on" : "docs.scope_off");
+    const button = api.element(
+      "button",
+      "scope-toggle-button scope-led" + (enabled ? " is-enabled" : " is-disabled")
+    );
+    button.type = "button";
+    button.setAttribute("data-action", "toggle-scope");
+    button.setAttribute("data-scope-state", enabled ? "on" : "off");
+    button.setAttribute("aria-pressed", enabled ? "true" : "false");
+    button.title = title;
+    button.setAttribute("aria-label", title + ": " + label);
+    button.appendChild(api.element("span", "scope-led-dot"));
+    button.appendChild(api.element("span", "scope-led-label", label));
+    return button;
   }
 
   function progressBar(value, className) {
@@ -227,6 +275,8 @@
 
   function actionButtons(document) {
     const actions = api.element("div", "document-actions");
+    const scopeToggle = scopeToggleButton(document);
+    if (scopeToggle) actions.appendChild(scopeToggle);
     if (document.report_available) {
       const report = api.element("button", "text-button", api.t("common.report"));
       report.type = "button";
@@ -369,7 +419,10 @@
     }
     sorted.forEach(function (document) {
       const row = document.createElement("tr");
+      const enabled = isDocumentEnabled(document);
+      row.className = enabled ? "is-scope-on" : "is-scope-off";
       row.setAttribute("data-document-id", String(document.id));
+      row.setAttribute("data-scope-enabled", enabled ? "true" : "false");
       const nameCell = document.createElement("td");
       nameCell.className = "cell-filename";
       nameCell.textContent = document.filename;
@@ -412,10 +465,19 @@
   }
 
   function renderDocument(document) {
-    const card = api.element("article", "document-card " + statusClass(document.status));
+    const enabled = isDocumentEnabled(document);
+    const card = api.element(
+      "article",
+      "document-card " +
+        statusClass(document.status) +
+        (enabled ? " is-scope-on" : " is-scope-off")
+    );
     card.setAttribute("data-document-id", String(document.id));
+    card.setAttribute("data-scope-enabled", enabled ? "true" : "false");
 
     const head = api.element("div", "document-head");
+    const scopeToggle = scopeToggleButton(document);
+    if (scopeToggle) head.appendChild(scopeToggle);
     const titleWrap = api.element("div", "document-title");
     titleWrap.appendChild(api.element("h3", "", document.filename));
     const meta = api.element("p", "document-meta");
@@ -565,12 +627,12 @@
 
   root.querySelectorAll("input[name='scope-mode']").forEach(function (radio) {
     radio.addEventListener("change", function () {
-      scope.mode = radio.value;
-      if (scope.mode === "selected" && !scope.ids.length) {
-        scope.ids = api.readyDocuments(documents).map(function (document) { return document.id; });
+      const next = { mode: radio.value, ids: scope.ids.slice() };
+      if (next.mode === "selected" && !next.ids.length) {
+        next.ids = api.readyDocuments(documents).map(function (document) { return document.id; });
       }
-      scope = api.writeScope(scope);
-      renderScope();
+      scope = api.writeScope(next);
+      renderDocuments();
     });
   });
 
@@ -582,13 +644,13 @@
         mode: "selected",
         ids: api.readyDocuments(documents).map(function (document) { return document.id; }),
       });
-      renderScope();
+      renderDocuments();
     });
   }
   if (checkNone) {
     checkNone.addEventListener("click", function () {
-      scope = api.writeScope({ mode: "selected", ids: [] });
-      renderScope();
+      scope = api.writeScope({ mode: "none", ids: [] });
+      renderDocuments();
     });
   }
 
@@ -596,12 +658,12 @@
     const input = event.target;
     if (!input.matches || !input.matches("[data-scope-document]")) return;
     const id = parseInt(input.getAttribute("data-scope-document"), 10);
-    const ids = scope.ids.slice();
+    const ids = enabledScopeIds();
     const position = ids.indexOf(id);
     if (input.checked && position < 0) ids.push(id);
     if (!input.checked && position >= 0) ids.splice(position, 1);
     scope = api.writeScope({ mode: "selected", ids: ids });
-    renderScope();
+    renderDocuments();
   });
 
   root.querySelector("[data-refresh-documents]").addEventListener("click", refreshDocuments);
@@ -699,6 +761,15 @@
     const document = byId(parseInt(card.getAttribute("data-document-id"), 10));
     if (!document) return;
     const action = button.getAttribute("data-action");
+    if (action === "toggle-scope") {
+      const ids = enabledScopeIds();
+      const position = ids.indexOf(document.id);
+      if (position >= 0) ids.splice(position, 1);
+      else ids.push(document.id);
+      scope = api.writeScope({ mode: "selected", ids: ids });
+      renderDocuments();
+      return;
+    }
     button.disabled = true;
     try {
       if (action === "report") {

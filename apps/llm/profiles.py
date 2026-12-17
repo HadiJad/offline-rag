@@ -171,6 +171,62 @@ def _profile_override(profile: str) -> str:
     return str(_setting(f"LLM_MODEL_PATH_{profile.upper()}", "") or "").strip()
 
 
+def discover_local_models(model_dir: str | Path | None = None) -> list[dict]:
+    """List local GGUF files under the model directory for the model picker."""
+
+    directory = model_directory(model_dir)
+    if not directory.is_dir():
+        return []
+    base = directory.resolve()
+    found: list[dict] = []
+    for candidate in sorted(directory.rglob("*.gguf")):
+        try:
+            resolved = candidate.resolve()
+            relative = resolved.relative_to(base).as_posix()
+        except (OSError, ValueError):
+            continue
+        magic_ok, version, reason = inspect_gguf(resolved)
+        try:
+            size_bytes = resolved.stat().st_size
+        except OSError:
+            size_bytes = 0
+        found.append(
+            {
+                "name": candidate.name,
+                "relative_path": relative,
+                "size_bytes": size_bytes,
+                "size_label": human_size(size_bytes),
+                "available": magic_ok,
+                "gguf_version": version,
+                "reason": reason,
+            }
+        )
+    return found
+
+
+def resolve_local_model_choice(
+    name: str,
+    model_dir: str | Path | None = None,
+) -> ModelInfo | None:
+    """Resolve a model-picker relative path safely under the model directory."""
+
+    raw = str(name or "").strip().replace("\\", "/")
+    if not raw or raw.startswith("/") or ".." in raw.split("/"):
+        return None
+    directory = model_directory(model_dir)
+    if not directory.is_dir():
+        return None
+    base = directory.resolve()
+    candidate = (directory / raw).resolve()
+    try:
+        candidate.relative_to(base)
+    except ValueError:
+        return None
+    if not candidate.is_file() or candidate.suffix.lower() != ".gguf":
+        return None
+    return _inspect("selected", candidate, candidate.name, source="selected")
+
+
 def resolve_model_file(
     profile: str | None = None,
     *,
@@ -183,17 +239,48 @@ def resolve_model_file(
     directory = model_directory(model_dir)
     expected = PROFILE_FILENAMES[selected]
 
-    override = (
-        str(explicit_path).strip()
-        if explicit_path is not None
-        else (_profile_override(selected) or str(_setting("LLM_MODEL_PATH", "")).strip())
-    )
-    if override:
-        try:
-            candidate = local_path(override)
-        except ModelProfileError as exc:
-            return ModelInfo(selected, None, expected, reason=str(exc), source="override")
-        return _inspect(selected, candidate, expected, source="override")
+    if explicit_path is not None:
+        # An explicit path (even an empty string) disables environment and
+        # Settings overrides; callers use this for strict profile resolution.
+        explicit = str(explicit_path).strip()
+        if explicit:
+            try:
+                candidate = local_path(explicit)
+            except ModelProfileError as exc:
+                return ModelInfo(selected, None, expected, reason=str(exc), source="override")
+            return _inspect(selected, candidate, expected, source="override")
+    else:
+        # An explicit choice from the Settings model picker overrides the
+        # environment profile path, so the user can switch models from the UI.
+        selected_local = str(_setting("LLM_LOCAL_MODEL", "") or "").strip()
+        if selected_local:
+            chosen = resolve_local_model_choice(selected_local, directory)
+            if chosen is None:
+                return ModelInfo(
+                    selected,
+                    None,
+                    expected,
+                    reason=f"Selected local model is not available: {selected_local}",
+                    source="selected",
+                )
+            return ModelInfo(
+                selected,
+                chosen.path,
+                expected,
+                exists=chosen.exists,
+                size_bytes=chosen.size_bytes,
+                gguf_version=chosen.gguf_version,
+                reason=chosen.reason,
+                source="selected",
+            )
+
+        override = _profile_override(selected) or str(_setting("LLM_MODEL_PATH", "")).strip()
+        if override:
+            try:
+                candidate = local_path(override)
+            except ModelProfileError as exc:
+                return ModelInfo(selected, None, expected, reason=str(exc), source="override")
+            return _inspect(selected, candidate, expected, source="override")
 
     canonical = directory / expected
     if canonical.exists():
@@ -260,10 +347,12 @@ __all__ = [
     "PROFILE_SIZE_TOKENS",
     "ModelInfo",
     "ModelProfileError",
+    "discover_local_models",
     "human_size",
     "inspect_gguf",
     "local_path",
     "model_directory",
     "normalize_profile",
+    "resolve_local_model_choice",
     "resolve_model_file",
 ]

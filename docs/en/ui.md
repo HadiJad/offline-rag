@@ -60,6 +60,14 @@ light/dark token sets and a system fallback for JavaScript-disabled pages.
   `localStorage["offline-rag-scope"]`: `all`, `selected` with ids, or `none`.
   Selected ids are filtered to currently ready documents. A selected set that
   becomes empty is treated as `none` (explicit ungrounded mode).
+- The scope panel always lists every ready document with a checkbox. Checking
+  or unchecking one switches the scope to **Only selected documents** with
+  exactly those enabled; **All** enables every ready document and **None**
+  clears the selection. The same per-document toggle is available on ready
+  library cards and table rows, and the panel's **Start chat** action opens
+  chat with that selection. Each ready document card also shows an LED toggle
+  next to its title and a coloured right-hand edge: green when the document is
+  enabled for search/chat and red when it is disabled.
 
 ## Chat streaming contract
 

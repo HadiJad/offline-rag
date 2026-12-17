@@ -21,6 +21,12 @@
 ./scripts/run.sh
 ```
 
+`scripts/install.sh` علاوه بر نیازمندی‌های پایه، runtime مربوط به
+`llama-cpp-python` را هم خودکار نصب می‌کند (ترجیحاً wheel آمادهٔ CPU از نمایهٔ
+llama-cpp-python)، پس مدل‌های GGUF محلی در `models/llm` در سکوهای پشتیبانی‌شده
+بدون نیاز به کامپایلر آمادهٔ پاسخ‌دادن می‌شوند. برای نصب ایزوله از
+`--offline-wheels DIR` با wheel متناسب استفاده کنید.
+
 `scripts/setup.sh` اجرای مکرر آن بی‌خطر است: `.venv` را می‌سازد یا دوباره
 استفاده می‌کند، `requirements.txt` (جنگو، gunicorn، WhiteNoise، پارسرها، FAISS) و
 در صورت درخواست `requirements-dev.txt`، `requirements-llm.txt` و

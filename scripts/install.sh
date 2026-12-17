@@ -259,6 +259,11 @@ else
     fi
 fi
 
+info "Installing llama-cpp-python (local LLM runtime)"
+if ! install_llm_runtime "$PY" "$ROOT" "${PIP_ARGS[@]}"; then
+    warn "Local GGUF models will show as disconnected until llama-cpp-python is installed"
+fi
+
 "$PY" -c 'import django, gunicorn, whitenoise' \
     || die "Critical imports failed (Django, gunicorn or whitenoise)"
 
@@ -367,6 +372,11 @@ fi
 if [ "$DO_COLLECTSTATIC" -eq 1 ]; then
     info "Collecting static files"
     "$PY" "$ROOT/manage.py" collectstatic --noinput >/dev/null
+fi
+
+info "Checking local LLM readiness"
+if ! "$PY" "$ROOT/manage.py" llm_status 2>/dev/null; then
+    warn "Local LLM is not ready yet; check models/llm and requirements-llm.txt"
 fi
 
 # ---------------------------------------------------------------------------

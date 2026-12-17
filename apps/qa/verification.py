@@ -457,6 +457,24 @@ def verify_answer(
             )
         )
 
+    # Small local models often emit valid SOURCES/QUOTES sections but forget to
+    # repeat the [S#] marker inside the ANSWER text.  When that placement is
+    # the *only* problem and every cited source is backed by a verbatim quote,
+    # attach the verified citation instead of discarding an otherwise grounded
+    # answer.  Any other issue (unknown citation, bad quote, uncited claim...)
+    # still fails verification.
+    if (
+        parsed.answer
+        and verified_by_source
+        and issues
+        and all(issue.code == "answer_missing_inline_citations" for issue in issues)
+    ):
+        markers = "".join(f"[S{index}]" for index in sorted(verified_by_source))
+        parsed.answer = f"{parsed.answer.rstrip()} {markers}".strip()
+        parsed.inline_ids = _unique(sorted(verified_by_source))
+        parsed.warnings.append("inline_citation_completed")
+        issues = []
+
     # Stable order makes feedback deterministic for tests and logs.
     issues.sort(key=lambda issue: (issue.code, issue.source_index or 0, issue.quote))
     return VerificationReport(

@@ -11,10 +11,21 @@
     <h1>{% t 'settings.title' %}</h1>
     <p class="lead">{% t 'settings.lead' %}</p>
   </div>
-  <span class="badge {% if llm.available %}badge-good{% else %}badge-warn{% endif %}">
-    {% t 'settings.llm_status' %}:
-    {% if llm.available %}{% t 'settings.llm_ready' %}{% else %}{% t 'settings.llm_unavailable' %}{% endif %}
-  </span>
+  <div class="settings-badges">
+    <span class="badge {% if llm.available %}badge-good{% else %}badge-warn{% endif %}">
+      {% t 'settings.llm_status' %}:
+      {% if llm.available %}{% t 'settings.llm_ready' %}{% else %}{% t 'settings.llm_unavailable' %}{% endif %}
+    </span>
+    <span class="badge online-connection-badge" id="online-connection-badge"
+          data-state="{% if not online.enabled %}disabled{% elif online.base_url and online.model %}checking{% else %}disconnected{% endif %}">
+      <svg class="connection-icon connection-icon-cloud" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.3 4.4 4.4 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <svg class="connection-icon connection-icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="connection-icon connection-icon-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span id="online-connection-label">
+        {% if not online.enabled %}{% t 'settings.online_disabled' %}{% else %}{% t 'settings.online_checking' %}{% endif %}
+      </span>
+    </span>
+  </div>
 </div>
 
 {% if errors %}
@@ -28,7 +39,10 @@
   </div>
 {% endif %}
 
-<form method="post" action="{% url 'ui:settings_save' %}" class="settings-form" id="settings-form">
+<form method="post" action="{% url 'ui:settings_save' %}" class="settings-form" id="settings-form"
+      data-online-test-url="{% url 'ui:api_online_llm_test' %}"
+      data-online-models-url="{% url 'ui:api_online_llm_models' %}"
+      data-online-status-url="{% url 'ui:api_online_llm_status' %}">
   {% csrf_token %}
   {% for group in groups %}
     <section class="panel settings-group" aria-labelledby="settings-{{ group.key }}-title">
@@ -66,7 +80,19 @@
                 {% if item.minimum is not None %}min="{{ item.minimum }}"{% endif %}
                 {% if item.maximum is not None %}max="{{ item.maximum }}"{% endif %}
                 {% if item.step is not None %}step="{{ item.step }}"{% endif %}
-                required
+                {% if not item.optional %}required{% endif %}
+                dir="ltr"
+                aria-describedby="help-{{ item.key }}"
+              >
+            {% elif item.kind == 'secret' %}
+              <input
+                type="password"
+                id="setting-{{ item.key }}"
+                name="{{ item.key }}"
+                value=""
+                placeholder="{% if item.has_value %}{% t 'settings.key_configured_placeholder' %}{% else %}{% t 'settings.key_placeholder' %}{% endif %}"
+                autocomplete="new-password"
+                spellcheck="false"
                 dir="ltr"
                 aria-describedby="help-{{ item.key }}"
               >
@@ -77,7 +103,7 @@
                 name="{{ item.key }}"
                 value="{{ item.value }}"
                 dir="ltr"
-                required
+                {% if not item.optional %}required{% endif %}
                 aria-describedby="help-{{ item.key }}"
               >
             {% endif %}
@@ -86,6 +112,8 @@
               <span>{% t 'settings.default' %}:
                 {% if item.kind == 'bool' %}
                   {% if item.default %}{% t 'common.on' %}{% else %}{% t 'common.off' %}{% endif %}
+                {% elif item.kind == 'secret' %}
+                  —
                 {% else %}
                   {{ item.default|default_if_none:'—' }}
                 {% endif %}
@@ -93,8 +121,10 @@
               <span>{% t 'settings.current' %}:
                 {% if item.kind == 'bool' %}
                   {% if item.is_true %}{% t 'common.on' %}{% else %}{% t 'common.off' %}{% endif %}
+                {% elif item.kind == 'secret' %}
+                  {% if item.has_value %}{% t 'settings.key_configured' %}{% else %}{% t 'settings.key_not_configured' %}{% endif %}
                 {% else %}
-                  {{ item.value }}
+                  {{ item.value|default_if_none:'—' }}
                 {% endif %}
               </span>
             </p>
@@ -107,6 +137,76 @@
     </section>
   {% endfor %}
 
+  <section class="panel settings-group models-panel" id="models-section" aria-labelledby="settings-models-title">
+    <div class="panel-head">
+      <h2 id="settings-models-title">{% t 'settings.models_title' %}</h2>
+    </div>
+    <p class="muted small">{% t 'settings.models_lead' %}</p>
+    <div class="settings-fields">
+      <div class="field{% if errors|get_item:'LLM_LOCAL_MODEL' %} field-invalid{% endif %}">
+        <div class="field-label">
+          <label for="setting-LLM_LOCAL_MODEL">{% t 'settings.local_models' %}</label>
+        </div>
+        <select id="setting-LLM_LOCAL_MODEL" name="LLM_LOCAL_MODEL" aria-describedby="help-LLM_LOCAL_MODEL">
+          <option value=""{% if not selected_local_model %} selected{% endif %}>{% t 'settings.local_model_default' %}</option>
+          {% for model in local_models %}
+            <option value="{{ model.relative_path }}"{% if model.selected %} selected{% endif %}>
+              {{ model.name }} — {{ model.size_label }}{% if not model.available %} ({% t 'common.not_available' %}){% endif %}
+            </option>
+          {% empty %}
+            <option value="" disabled>{% t 'settings.local_model_empty' %}</option>
+          {% endfor %}
+        </select>
+        <p class="field-help" id="help-LLM_LOCAL_MODEL">{% t 'pref.local_model.help' %}</p>
+        {% if errors|get_item:'LLM_LOCAL_MODEL' %}
+          <p class="field-error">{% t 'common.error' %}: {{ errors|get_item:'LLM_LOCAL_MODEL' }}</p>
+        {% endif %}
+      </div>
+
+      <div class="field{% if errors|get_item:'ONLINE_LLM_MODEL' %} field-invalid{% endif %}">
+        <div class="field-label">
+          <label for="setting-ONLINE_LLM_MODEL">{% t 'settings.online_models' %}</label>
+        </div>
+        <input
+          type="text"
+          id="setting-ONLINE_LLM_MODEL"
+          name="ONLINE_LLM_MODEL"
+          value="{{ online.model }}"
+          list="online-model-list"
+          placeholder="{% t 'settings.online_model_placeholder' %}"
+          dir="ltr"
+          aria-describedby="help-ONLINE_LLM_MODEL"
+        >
+        <datalist id="online-model-list"></datalist>
+        <div class="online-model-actions">
+          <select id="online-model-select" disabled aria-label="{% t 'settings.online_models' %}">
+            <option value="">{% t 'settings.models_not_loaded' %}</option>
+          </select>
+          <button class="button button-small" type="button" id="fetch-online-models">
+            {% t 'settings.fetch_models' %}
+          </button>
+        </div>
+        <p class="field-help" id="help-ONLINE_LLM_MODEL">{% t 'pref.online_model.help' %}</p>
+        {% if errors|get_item:'ONLINE_LLM_MODEL' %}
+          <p class="field-error">{% t 'common.error' %}: {{ errors|get_item:'ONLINE_LLM_MODEL' }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel settings-group online-panel" id="online-llm" aria-labelledby="online-test-title">
+    <div class="panel-head">
+      <h2 id="online-test-title">{% t 'settings.online_connection_title' %}</h2>
+    </div>
+    <div class="online-connection-row">
+      <button class="button button-small" type="button" id="test-online-connection">
+        {% t 'settings.test_connection' %}
+      </button>
+      <span class="online-connection-result" id="online-connection-result" role="status" aria-live="polite"></span>
+    </div>
+    <p class="muted small">{% t 'settings.online_connection_help' %}</p>
+  </section>
+
   <p class="muted small">{% t 'settings.restart_hint' %}</p>
   <p class="muted small">{% t 'settings.danger_note' %}</p>
 
@@ -114,6 +214,8 @@
     <button class="button button-primary" type="submit">{% t 'settings.save' %}</button>
   </div>
 </form>
+
+{{ online|json_script:"online-settings-data" }}
 
 <form method="post" action="{% url 'ui:settings_reset' %}" class="reset-form" data-confirm="{% t 'settings.reset_confirm' %}">
   {% csrf_token %}

@@ -5,6 +5,10 @@ from __future__ import annotations
 from django.conf import settings
 from django.utils import translation
 
+from apps.llm.openai_compatible import (
+    online_config_from_settings,
+    validate_online_config,
+)
 from apps.ui.i18n import normalize_ui_language, ui_strings
 
 UI_LANGUAGE_META = {
@@ -44,7 +48,15 @@ def ui_context(request) -> dict:
                 "short": meta.get("short", code.upper()),
             }
         )
+    online = online_config_from_settings(settings)
+    online_ready, _online_reason = validate_online_config(online)
     return {
+        "ONLINE_LLM": {
+            "enabled": bool(online["enabled"]),
+            "configured": bool(online["enabled"] and online_ready),
+            "provider": online["provider"],
+            "model": online["model"],
+        },
         "UI_LANG": language,
         "UI_DIR": "rtl" if language == "fa" else "ltr",
         "UI_STRINGS": ui_strings(language),

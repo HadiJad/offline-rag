@@ -46,6 +46,7 @@ class PreferenceSpec:
     step: float | int | None = None
     choices: tuple[str, ...] = ()
     pattern: str = ""
+    optional: bool = False
 
 
 PREFERENCES: tuple[PreferenceSpec, ...] = (
@@ -56,6 +57,14 @@ PREFERENCES: tuple[PreferenceSpec, ...] = (
         "pref.llm_profile.label",
         "pref.llm_profile.help",
         choices=("small", "medium", "large"),
+    ),
+    PreferenceSpec(
+        "LLM_LOCAL_MODEL",
+        "str",
+        "models",
+        "pref.local_model.label",
+        "pref.local_model.help",
+        optional=True,
     ),
     PreferenceSpec(
         "LLM_CONTEXT_SIZE",
@@ -86,6 +95,56 @@ PREFERENCES: tuple[PreferenceSpec, ...] = (
         minimum=1,
         maximum=64,
         step=1,
+    ),
+    PreferenceSpec(
+        "ONLINE_LLM_ENABLED",
+        "bool",
+        "online",
+        "pref.online_enabled.label",
+        "pref.online_enabled.help",
+    ),
+    PreferenceSpec(
+        "ONLINE_LLM_PROVIDER",
+        "str",
+        "online",
+        "pref.online_provider.label",
+        "pref.online_provider.help",
+        optional=True,
+    ),
+    PreferenceSpec(
+        "ONLINE_LLM_BASE_URL",
+        "str",
+        "online",
+        "pref.online_base_url.label",
+        "pref.online_base_url.help",
+        optional=True,
+    ),
+    PreferenceSpec(
+        "ONLINE_LLM_API_KEY",
+        "secret",
+        "online",
+        "pref.online_api_key.label",
+        "pref.online_api_key.help",
+        optional=True,
+    ),
+    PreferenceSpec(
+        "ONLINE_LLM_MODEL",
+        "str",
+        "models",
+        "pref.online_model.label",
+        "pref.online_model.help",
+        optional=True,
+    ),
+    PreferenceSpec(
+        "ONLINE_LLM_TIMEOUT",
+        "int",
+        "online",
+        "pref.online_timeout.label",
+        "pref.online_timeout.help",
+        minimum=5,
+        maximum=600,
+        step=5,
+        optional=True,
     ),
     PreferenceSpec(
         "RETRIEVAL_CONFIDENCE_THRESHOLD",
@@ -140,6 +199,13 @@ PREFERENCES: tuple[PreferenceSpec, ...] = (
         "qa",
         "pref.direct.label",
         "pref.direct.help",
+    ),
+    PreferenceSpec(
+        "QA_MODEL_ONLY_MODE",
+        "bool",
+        "qa",
+        "pref.model_only.label",
+        "pref.model_only.help",
     ),
     PreferenceSpec(
         "QA_MAX_CONTEXT_SOURCES",
@@ -233,7 +299,7 @@ PREFERENCES: tuple[PreferenceSpec, ...] = (
 )
 
 SPEC_BY_KEY = {spec.key: spec for spec in PREFERENCES}
-GROUPS = ("llm", "retrieval", "qa", "ocr", "chunking")
+GROUPS = ("llm", "online", "retrieval", "qa", "ocr", "chunking")
 _BASELINE: dict[str, Any] | None = None
 
 
@@ -301,7 +367,28 @@ def validate_preferences(data: Mapping[str, Any]) -> tuple[dict[str, Any], dict[
     errors: dict[str, str] = {}
     for spec in PREFERENCES:
         raw = _raw_value(data, spec.key)
+        if spec.kind == "secret":
+            text = str(raw if raw is not None else "").strip()
+            if not text:
+                # Blank means "keep the stored key"; clearing is done by reset.
+                continue
+            if len(text) > 4096 or "\n" in text or "\r" in text:
+                errors[spec.key] = "invalid"
+                continue
+            cleaned[spec.key] = text
+            continue
         if spec.kind != "bool" and (raw is None or str(raw).strip() == ""):
+            if spec.optional:
+                if spec.kind in {"int", "float"}:
+                    # Keep the current/default number instead of persisting an
+                    # empty value for optional numeric online settings.
+                    fallback = getattr(settings, spec.key, None)
+                    if fallback is None or str(fallback).strip() == "":
+                        fallback = spec.minimum if spec.minimum is not None else 0
+                    cleaned[spec.key] = fallback
+                else:
+                    cleaned[spec.key] = ""
+                continue
             errors[spec.key] = "required"
             continue
         try:
@@ -329,6 +416,34 @@ def validate_preferences(data: Mapping[str, Any]) -> tuple[dict[str, Any], dict[
             errors["CHUNK_MAX_TOKENS"] = "chunk_order"
         if cleaned.get("LLM_MAX_TOKENS", 0) >= cleaned.get("LLM_CONTEXT_SIZE", 1):
             errors["LLM_MAX_TOKENS"] = "context_order"
+        # Online-provider fields are only validated when the user explicitly
+        # enables the online model.  With the toggle off the section may be
+        # left empty or half-filled without blocking the settings save.
+        if cleaned.get("ONLINE_LLM_ENABLED"):
+            base_url = str(cleaned.get("ONLINE_LLM_BASE_URL", "") or "").strip()
+            if base_url:
+                from urllib.parse import urlparse
+
+                parsed = urlparse(base_url)
+                if (
+                    parsed.scheme not in {"http", "https"}
+                    or not parsed.netloc
+                    or parsed.username
+                    or parsed.password
+                    or parsed.query
+                    or parsed.fragment
+                ):
+                    errors["ONLINE_LLM_BASE_URL"] = "url"
+            else:
+                errors.setdefault("ONLINE_LLM_BASE_URL", "required")
+            if not str(cleaned.get("ONLINE_LLM_MODEL", "") or "").strip():
+                errors.setdefault("ONLINE_LLM_MODEL", "required")
+        local_model = str(cleaned.get("LLM_LOCAL_MODEL", "") or "").strip()
+        if local_model:
+            from apps.llm.profiles import resolve_local_model_choice
+
+            if resolve_local_model_choice(local_model) is None:
+                errors["LLM_LOCAL_MODEL"] = "choice"
     return cleaned, errors
 
 
@@ -447,6 +562,7 @@ def preference_state() -> list[dict[str, Any]]:
             if spec.group != group:
                 continue
             value = current.get(spec.key)
+            is_secret = spec.kind == "secret"
             items.append(
                 {
                     "key": spec.key,
@@ -454,8 +570,10 @@ def preference_state() -> list[dict[str, Any]]:
                     "label": spec.label,
                     "help": spec.help,
                     "group": group,
-                    "value": value,
-                    "default": baseline.get(spec.key),
+                    "value": "" if is_secret else value,
+                    "has_value": bool(str(value or "").strip()),
+                    "is_secret": is_secret,
+                    "default": "" if is_secret else baseline.get(spec.key),
                     "overridden": spec.key in overrides,
                     "minimum": spec.minimum,
                     "maximum": spec.maximum,

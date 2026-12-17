@@ -156,7 +156,10 @@ strict checks:
 4. Every cited source must back at least one verified quote
    (`citation_without_quote`).
 5. The answer must contain at least one inline citation
-   (`answer_missing_inline_citations`).
+   (`answer_missing_inline_citations`). If the *only* problem is a missing
+   inline marker and every cited source already has a verified quote, the
+   citation is attached to the answer (`inline_citation_completed`) instead of
+   discarding an otherwise grounded answer.
 6. With `QA_REQUIRE_SENTENCE_CITATIONS=1`, long factual sentences without an
    inline citation are flagged (`uncited_claim`).
 7. `NOT_FOUND` is a refusal, never an answer.
@@ -223,6 +226,16 @@ the UI must label it **“Answered by the model without documents”**. Retrieva
 not called in this mode. `QA_DIRECT_MODE_ENABLED=0` disables it entirely; a
 non-empty scope combined with `direct_mode=True` is rejected.
 
+The settings-page toggle `QA_MODEL_ONLY_MODE` (default off) enables an
+explicitly model-only mode. Unlike confirmed direct mode, it requires no
+confirmation and ignores the selected document scope: exam lookup, retrieval
+and citation verification are skipped and the selected local or online model
+answers directly. The result still uses `mode=direct_model` and
+`grounded=false` internally, carries `model_only=true`, and stores
+`metadata.model_only=true` on the turn. The chat UI shows the model-generated
+disclosure below those answers; when the toggle is off, normal grounded
+answering is unchanged.
+
 ## Conversation memory and follow-ups
 
 * `Conversation` and `QATurn` store every terminal turn (answered or refused),
@@ -280,6 +293,7 @@ is complete; only answered turns enter the memory window. Setting
 | `QA_CONTEXT_SAFETY_TOKENS` | `128` | Reserved context margin |
 | `QA_CONTEXT_MAX_TOKENS` | `0` | Extra evidence cap; 0 = derive from LLM settings |
 | `QA_DIRECT_MODE_ENABLED` | `1` | Allow confirmed direct-model mode |
+| `QA_MODEL_ONLY_MODE` | `0` | Answer only with the selected model; skip documents |
 | `QA_REWRITE_MAX_TOKENS` | `96` | Rewrite output budget |
 | `QA_REWRITE_MAX_CHARS` | `320` | Accepted rewrite length |
 

@@ -15,6 +15,9 @@
   const scopeIndicator = document.getElementById("scope-indicator");
   const directNotice = document.getElementById("direct-mode-notice");
   const conversationList = document.getElementById("conversation-list");
+  const modelSelect = document.getElementById("chat-model-select");
+  const modelConnection = document.getElementById("model-connection");
+  const modelConnectionLabel = document.getElementById("model-connection-label");
 
   const urls = {
     stream: root.getAttribute("data-stream-url"),
@@ -24,6 +27,9 @@
     documents: root.getAttribute("data-documents-url"),
     chatTemplate: root.getAttribute("data-chat-url-template"),
     chatPage: root.getAttribute("data-chat-page"),
+    chatModel: root.getAttribute("data-chat-model-url"),
+    onlineModels: root.getAttribute("data-chat-online-models-url"),
+    onlineStatus: root.getAttribute("data-chat-online-status-url"),
   };
 
   let documents = api.parseJsonScript("initial-documents", []);
@@ -31,6 +37,25 @@
   let currentConversation = parseInt(root.getAttribute("data-conversation-id"), 10) || null;
   let active = null;
   let pendingDirect = null;
+  let chatModels = api.parseJsonScript("chat-models", { local: [], online: {}, selected: "" });
+  let llmStatus = api.parseJsonScript("llm-status", {});
+  let previousModelValue = modelSelect ? modelSelect.value : "";
+  let onlineModelsLoaded = false;
+  let onlineModelsLoading = false;
+
+  const COPY_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+
+  function copyIconButton(labelKey, attribute) {
+    const label = api.t(labelKey);
+    const button = api.element("button", "icon-button icon-button-small copy-button");
+    button.type = "button";
+    button.setAttribute(attribute, "");
+    button.setAttribute("title", label);
+    button.setAttribute("aria-label", label);
+    button.innerHTML = COPY_ICON;
+    return button;
+  }
 
   function makeGenerationId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -91,6 +116,9 @@
     const text = api.element("div", "turn-text", question);
     text.setAttribute("dir", "auto");
     article.appendChild(text);
+    const actions = api.element("div", "turn-actions");
+    actions.appendChild(copyIconButton("chat.copy_question", "data-copy-question"));
+    article.appendChild(actions);
     return article;
   }
 
@@ -121,10 +149,42 @@
   }
 
   function sourceList(sources) {
-    const wrapper = api.element("div", "sources");
-    wrapper.appendChild(api.element("h3", "", api.t("chat.sources")));
+    const items = sources || [];
+    const wrapper = api.element("details", "sources");
+    const summary = api.element("summary", "sources-head");
+    summary.setAttribute("title", api.t("chat.sources_expand"));
+
+    const title = api.element("span", "sources-title");
+    title.appendChild(api.element("span", "sources-link", api.t("chat.sources")));
+    title.appendChild(api.element("span", "sources-count", "(" + items.length + ")"));
+    summary.appendChild(title);
+
+    const summaryText = api.element("span", "sources-summary");
+    summaryText.setAttribute("dir", "auto");
+    items.slice(0, 2).forEach(function (source) {
+      const label = source.label || source.source_index;
+      summaryText.appendChild(
+        api.element("span", "source-summary-item", "[" + label + "] " + (source.filename || ""))
+      );
+    });
+    if (items.length > 2) {
+      summaryText.appendChild(api.element("span", "source-summary-more", "+" + (items.length - 2)));
+    }
+    summary.appendChild(summaryText);
+
+    const chevron = api.element("span", "sources-chevron");
+    chevron.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    summary.appendChild(chevron);
+    wrapper.appendChild(summary);
+
+    const body = api.element("div", "sources-body");
+    const actions = api.element("div", "sources-actions");
+    actions.appendChild(copyIconButton("chat.copy_sources", "data-copy-sources"));
+    body.appendChild(actions);
+
     const list = api.element("ol", "source-list");
-    (sources || []).forEach(function (source) {
+    items.forEach(function (source) {
       const item = api.element("li");
       const button = api.element("button", "source-link");
       button.type = "button";
@@ -137,14 +197,10 @@
       if (page) button.appendChild(api.element("span", "source-meta", page));
       if (source.section_path) button.appendChild(api.element("span", "source-meta", source.section_path));
       item.appendChild(button);
-      if (source.quote) {
-        const quote = api.element("blockquote", "", source.quote);
-        quote.setAttribute("dir", "auto");
-        item.appendChild(quote);
-      }
       list.appendChild(item);
     });
-    wrapper.appendChild(list);
+    body.appendChild(list);
+    wrapper.appendChild(body);
     return wrapper;
   }
 
@@ -187,7 +243,7 @@
       article.appendChild(answer);
     }
 
-    if (result.mode === "direct_model" && result.status === "answered") {
+    if (result.model_only && result.status === "answered") {
       article.appendChild(api.element("p", "notice notice-warn", api.t("chat.direct_ungrounded_notice")));
     }
     if (result.mode === "exam" && result.status === "answered") {
@@ -200,10 +256,7 @@
 
     if (result.status === "answered") {
       const actions = api.element("div", "turn-actions");
-      const copy = api.element("button", "text-button", api.t("chat.copy"));
-      copy.type = "button";
-      copy.setAttribute("data-copy-answer", "");
-      actions.appendChild(copy);
+      actions.appendChild(copyIconButton("chat.copy", "data-copy-answer"));
       const regenerate = api.element("button", "text-button", api.t("chat.regenerate"));
       regenerate.type = "button";
       regenerate.setAttribute("data-regenerate", "");
@@ -217,7 +270,173 @@
     sendButton.disabled = busy;
     input.disabled = busy;
     stopButton.hidden = !busy;
+    if (modelSelect) modelSelect.disabled = busy;
     if (!busy) composerStatus.textContent = "";
+  }
+
+  function setModelConnection(state, label, title) {
+    if (!modelConnection) return;
+    modelConnection.setAttribute("data-state", state);
+    const text = label || api.t("chat.model_disconnected");
+    if (modelConnectionLabel) modelConnectionLabel.textContent = text;
+    modelConnection.setAttribute("title", title || text);
+    modelConnection.setAttribute("aria-label", title || text);
+  }
+
+  function modelTitle(extra) {
+    if (!modelSelect) return extra || "";
+    const option = modelSelect.options[modelSelect.selectedIndex];
+    const name = option ? option.textContent.trim() : "";
+    return [name, extra].filter(Boolean).join(" — ");
+  }
+
+  function setLocalConnection(status) {
+    const available = Boolean(status && status.available);
+    const reason = (status && status.reason) || "";
+    setModelConnection(
+      available ? "connected" : "disconnected",
+      available ? api.t("chat.model_connected") : api.t("chat.model_disconnected"),
+      modelTitle(reason)
+    );
+  }
+
+  function selectedModelValue() {
+    return modelSelect ? modelSelect.value : "";
+  }
+
+  function isOnlineSelection() {
+    return selectedModelValue().indexOf("online:") === 0;
+  }
+
+  function addOnlineModelOptions(names) {
+    if (!modelSelect) return;
+    const list = Array.isArray(names) ? names : [];
+    const current = selectedModelValue();
+    let group = modelSelect.querySelector('optgroup[data-model-group="online"]');
+    if (!group) {
+      if (!list.length) return;
+      group = document.createElement("optgroup");
+      group.setAttribute("label", api.t("chat.online_models_group"));
+      group.setAttribute("data-model-group", "online");
+      modelSelect.appendChild(group);
+    }
+    const existing = {};
+    Array.from(group.querySelectorAll("option")).forEach(function (option) {
+      existing[option.value] = true;
+    });
+    const provider =
+      chatModels && chatModels.online && chatModels.online.provider
+        ? chatModels.online.provider
+        : "";
+    list.forEach(function (name) {
+      const value = "online:" + name;
+      if (existing[value]) return;
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = provider ? name + " — " + provider : name;
+      if (value === current) option.selected = true;
+      group.appendChild(option);
+      existing[value] = true;
+    });
+  }
+
+  async function fetchOnlineModels() {
+    if (!urls.onlineModels || onlineModelsLoaded || onlineModelsLoading) return;
+    onlineModelsLoading = true;
+    try {
+      const payload = await api.api(urls.onlineModels, { method: "POST", json: {} });
+      onlineModelsLoaded = true;
+      addOnlineModelOptions(payload.models || []);
+    } catch (error) {
+      // The configured online model stays selectable even if discovery fails.
+    } finally {
+      onlineModelsLoading = false;
+    }
+  }
+
+  async function refreshOnlineStatus(showChecking) {
+    if (!urls.onlineStatus) return;
+    if (showChecking !== false) {
+      setModelConnection("checking", api.t("chat.model_connecting"), modelTitle(""));
+    }
+    try {
+      const payload = await api.api(urls.onlineStatus);
+      if (payload.enabled && payload.configured && payload.connected) {
+        const parts = [];
+        if (payload.provider) parts.push(payload.provider);
+        if (payload.model) parts.push(payload.model);
+        if (payload.message) parts.push(payload.message);
+        setModelConnection(
+          "connected",
+          api.t("chat.model_connected"),
+          modelTitle(parts.join(" · "))
+        );
+      } else if (payload.enabled && !payload.configured) {
+        setModelConnection(
+          "disconnected",
+          api.t("chat.model_disconnected"),
+          modelTitle(payload.message || api.t("chat.model_save_failed"))
+        );
+      } else {
+        setModelConnection(
+          "disconnected",
+          api.t("chat.model_disconnected"),
+          modelTitle(payload.message || "")
+        );
+      }
+    } catch (error) {
+      setModelConnection(
+        "disconnected",
+        api.t("chat.model_disconnected"),
+        modelTitle(error.message || "")
+      );
+    }
+  }
+
+  function refreshConnectionState() {
+    if (isOnlineSelection()) {
+      refreshOnlineStatus(true);
+    } else {
+      setLocalConnection(llmStatus);
+    }
+  }
+
+  async function onModelChange() {
+    if (!modelSelect) return;
+    const value = modelSelect.value;
+    const separator = value.indexOf(":");
+    const kind = separator > 0 ? value.slice(0, separator) : "";
+    const model = separator > 0 ? value.slice(separator + 1) : "";
+    if ((kind !== "local" && kind !== "online") || !model) {
+      modelSelect.value = previousModelValue;
+      return;
+    }
+    if (active) {
+      modelSelect.value = previousModelValue;
+      return;
+    }
+    modelSelect.disabled = true;
+    setModelConnection("checking", api.t("chat.model_saving"), modelTitle(""));
+    try {
+      const payload = await api.api(urls.chatModel, {
+        method: "POST",
+        json: { kind: kind, model: model },
+      });
+      previousModelValue = value;
+      if (payload && payload.models) chatModels = payload.models;
+      if (payload && payload.llm) llmStatus = payload.llm;
+      if (kind === "online") {
+        await refreshOnlineStatus(true);
+      } else {
+        setLocalConnection(payload && payload.llm ? payload.llm : llmStatus);
+      }
+    } catch (error) {
+      modelSelect.value = previousModelValue;
+      refreshConnectionState();
+      api.toast(error.message || api.t("chat.model_save_failed"), "bad");
+    } finally {
+      modelSelect.disabled = Boolean(active);
+    }
   }
 
   function readBlock(block) {
@@ -544,8 +763,8 @@
       event.preventDefault();
       const id = parseInt(remove.getAttribute("data-delete-conversation"), 10);
       if (!id) return;
-      const ok = await api.confirm(api.t("chat.delete_confirm"), {
-        title: api.t("common.delete"),
+      const ok = await api.confirm(api.t("common.confirm_delete_conversation"), {
+        title: api.t("chat.delete_confirm"),
         okLabel: api.t("common.delete"),
       });
       if (!ok) return;
@@ -567,6 +786,14 @@
     filterScope();
     updateScope();
   });
+
+  if (modelSelect) {
+    modelSelect.addEventListener("change", onModelChange);
+    refreshConnectionState();
+    if (chatModels && chatModels.online && chatModels.online.available) {
+      fetchOnlineModels();
+    }
+  }
 
   updateScope();
   loadDocuments();

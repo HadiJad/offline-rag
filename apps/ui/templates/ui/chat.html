@@ -18,6 +18,9 @@
   data-conversation-id="{{ conversation.pk|default:'' }}"
   data-chat-url-template="{% url 'ui:chat_conversation' conversation_id=0 %}"
   data-chat-page="{% url 'ui:chat' %}"
+  data-chat-model-url="{% url 'ui:api_chat_model' %}"
+  data-chat-online-models-url="{% url 'ui:api_online_llm_models' %}"
+  data-chat-online-status-url="{% url 'ui:api_online_llm_status' %}"
 >
   <aside class="panel conversations-panel" aria-labelledby="conversations-title">
     <div class="panel-head">
@@ -67,19 +70,62 @@
     <p class="notice notice-warn" id="direct-mode-notice" hidden>{% t 'chat.scope_indicator_none' %}</p>
 
     <form class="composer" id="chat-form" autocomplete="off">
-      <label class="visually-hidden" for="question-input">{% t 'chat.placeholder' %}</label>
-      <textarea
-        id="question-input"
-        name="question"
-        rows="2"
-        maxlength="20000"
-        placeholder="{% t 'chat.placeholder' %}"
-        dir="auto"
-        required
-      ></textarea>
-      <div class="composer-actions">
-        <button class="button button-primary" type="submit" id="send-button">{% t 'chat.send' %}</button>
-        <button class="button button-danger" type="button" id="stop-button" hidden>{% t 'chat.stop' %}</button>
+      <div class="composer-editor">
+        <label class="visually-hidden" for="question-input">{% t 'chat.placeholder' %}</label>
+        <textarea
+          id="question-input"
+          name="question"
+          rows="2"
+          maxlength="20000"
+          placeholder="{% t 'chat.placeholder' %}"
+          dir="auto"
+          required
+        ></textarea>
+      </div>
+      <div class="composer-footer">
+        <div class="composer-model-bar">
+          <label class="visually-hidden" for="chat-model-select">{% t 'chat.model_label' %}</label>
+          <span class="composer-model-pill">
+            <svg class="composer-model-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <select id="chat-model-select" class="composer-model-select" aria-label="{% t 'chat.model_label' %}">
+              {% if chat_models.local %}
+                <optgroup label="{% t 'chat.local_models_group' %}" data-model-group="local">
+                  {% for model in chat_models.local %}
+                    <option
+                      value="local:{{ model.relative_path }}"
+                      {% if model.selected and not chat_models.online.enabled %}selected{% endif %}
+                      {% if not model.available %}disabled{% endif %}
+                    >{{ model.name }}{% if model.size_label %} — {{ model.size_label }}{% endif %}{% if not model.available %} ({% t 'common.not_available' %}){% endif %}</option>
+                  {% endfor %}
+                </optgroup>
+              {% endif %}
+              {% if chat_models.online.available %}
+                <optgroup label="{% t 'chat.online_models_group' %}" data-model-group="online">
+                  {% if chat_models.online.model %}
+                    <option
+                      value="online:{{ chat_models.online.model }}"
+                      {% if chat_models.online.enabled %}selected{% endif %}
+                    >{{ chat_models.online.model }}{% if chat_models.online.provider %} — {{ chat_models.online.provider }}{% endif %}</option>
+                  {% endif %}
+                </optgroup>
+              {% endif %}
+              {% if not chat_models.local and not chat_models.online.available %}
+                <option value="" disabled selected>{% t 'chat.model_none' %}</option>
+              {% endif %}
+            </select>
+            <svg class="composer-model-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="model-connection" id="model-connection" data-state="checking" role="status" aria-live="polite">
+            <svg class="model-icon model-icon-cloud" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.3 4.4 4.4 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <svg class="model-icon model-icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="model-icon model-icon-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="model-connection-label">{% t 'chat.model_connecting' %}</span>
+          </span>
+        </div>
+        <div class="composer-actions">
+          <button class="button button-primary" type="submit" id="send-button">{% t 'chat.send' %}</button>
+          <button class="button button-danger" type="button" id="stop-button" hidden>{% t 'chat.stop' %}</button>
+        </div>
       </div>
     </form>
     <p class="composer-status" id="composer-status" role="status" aria-live="polite"></p>
@@ -87,6 +133,7 @@
 </div>
 
 {{ initial_documents|json_script:"initial-documents" }}
+{{ chat_models|json_script:"chat-models" }}
 {{ llm|json_script:"llm-status" }}
 {% endblock %}
 

@@ -145,6 +145,37 @@ def test_unknown_citation_and_quote_source_are_rejected():
     assert "unknown_quote_source" in codes
 
 
+def test_verified_quote_completes_a_missing_inline_citation():
+    bundle = _bundle("Apples are red.")
+    report = verify_answer(
+        "ANSWER:\nApples are red.\n"
+        "SOURCES: [S1]\n"
+        "QUOTES:\n"
+        '[S1] "Apples are red."',
+        bundle,
+    )
+    assert report.ok is True
+    assert report.issue_codes() == []
+    assert report.parsed.answer == "Apples are red. [S1]"
+    assert report.parsed.inline_ids == [1]
+    assert "inline_citation_completed" in report.parsed.warnings
+
+
+def test_missing_inline_citation_is_not_completed_without_a_verified_quote():
+    bundle = _bundle("Apples are red.")
+    report = verify_answer(
+        "ANSWER:\nApples are red.\n"
+        "SOURCES: [S1]\n"
+        "QUOTES:\n"
+        '[S1] "Bananas are yellow."',
+        bundle,
+    )
+    assert report.ok is False
+    assert "answer_missing_inline_citations" in report.issue_codes()
+    assert "quote_not_in_source" in report.issue_codes()
+    assert report.parsed.answer == "Apples are red."
+
+
 def test_answer_without_citations_or_quotes_is_rejected():
     bundle = _bundle("The capital of France is Paris.")
     report = verify_answer("ANSWER:\nParis is the capital.", bundle)

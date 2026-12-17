@@ -229,6 +229,7 @@ MEDIA_ROOT = UPLOAD_DIR
 # ETag/Last-Modified still make revalidation cheap.  In DEBUG, also serve files
 # from the static finders so a manual `runserver` needs no collectstatic.
 WHITENOISE_MAX_AGE = env_int("WHITENOISE_MAX_AGE", 0)
+WHITENOISE_AUTOREFRESH = env_bool("WHITENOISE_AUTOREFRESH", True)
 WHITENOISE_USE_FINDERS = DEBUG
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = env_int("FILE_UPLOAD_MAX_MEMORY_SIZE", 2 * 1024 * 1024)
@@ -289,6 +290,18 @@ LLM_BATCH_SIZE = env_int("LLM_BATCH_SIZE", 512)
 LLM_CHAT_FORMAT = env_str("LLM_CHAT_FORMAT", "auto")
 LLM_STOP_SEQUENCES = env_list("LLM_STOP_SEQUENCES", ("<|im_end|>",))
 LLM_VERBOSE = env_bool("LLM_VERBOSE", False)
+# Optional user-selected local model file (relative to the model directory).
+LLM_LOCAL_MODEL = env_str("LLM_LOCAL_MODEL", "")
+
+# Optional OpenAI-compatible online provider (disabled by default; offline
+# remains the default). The API key is stored only in the owner-only runtime
+# settings overlay and is never rendered back to the browser.
+ONLINE_LLM_ENABLED = env_bool("ONLINE_LLM_ENABLED", False)
+ONLINE_LLM_PROVIDER = env_str("ONLINE_LLM_PROVIDER", "")
+ONLINE_LLM_BASE_URL = env_str("ONLINE_LLM_BASE_URL", "")
+ONLINE_LLM_API_KEY = env_str("ONLINE_LLM_API_KEY", "")
+ONLINE_LLM_MODEL = env_str("ONLINE_LLM_MODEL", "")
+ONLINE_LLM_TIMEOUT = env_int("ONLINE_LLM_TIMEOUT", 60)
 
 # Grounded QA / conversation / exam handling
 QA_PROMPT_VERSION = env_str("QA_PROMPT_VERSION", "v1")
@@ -306,6 +319,7 @@ QA_CONTEXT_SAFETY_TOKENS = env_int("QA_CONTEXT_SAFETY_TOKENS", 128)
 # 0 = derive the evidence budget from LLM_CONTEXT_SIZE and LLM_MAX_TOKENS.
 QA_CONTEXT_MAX_TOKENS = env_int("QA_CONTEXT_MAX_TOKENS", 0)
 QA_DIRECT_MODE_ENABLED = env_bool("QA_DIRECT_MODE_ENABLED", True)
+QA_MODEL_ONLY_MODE = env_bool("QA_MODEL_ONLY_MODE", False)
 QA_REWRITE_MAX_TOKENS = env_int("QA_REWRITE_MAX_TOKENS", 96)
 QA_REWRITE_MAX_CHARS = env_int("QA_REWRITE_MAX_CHARS", 320)
 

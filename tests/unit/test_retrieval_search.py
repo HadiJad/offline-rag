@@ -107,6 +107,30 @@ def test_scope_filters_none_all_and_empty_none():
 
 
 @pytest.mark.django_db
+def test_scope_filters_multiple_documents_excludes_others():
+    backend = _backend()
+    selected_one = build_document("one.txt", ["کتاب اول درباره تاریخ است."])
+    selected_two = build_document("two.txt", ["کتاب دوم درباره جغرافیا است."])
+    excluded = build_document("three.txt", ["کتاب سوم درباره هنر است."])
+    for built in (selected_one, selected_two, excluded):
+        index_document(built.document, embedding_backend=backend)
+
+    scoped = search_documents(
+        "کتاب",
+        filters=RetrievalFilters(
+            document_ids=(selected_one.document.pk, selected_two.document.pk)
+        ),
+        embedding_backend=backend,
+        reranker=HeuristicReranker(),
+        top_k=10,
+    )
+    document_ids = {hit.document_id for hit in scoped.hits}
+    assert scoped.hits
+    assert document_ids == {selected_one.document.pk, selected_two.document.pk}
+    assert excluded.document.pk not in document_ids
+
+
+@pytest.mark.django_db
 def test_not_found_has_zero_confidence_and_refuses():
     backend = _backend()
     built = build_document("facts.txt", ["The capital of France is Paris."], language="en")

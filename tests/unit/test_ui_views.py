@@ -17,6 +17,7 @@ from django.urls import reverse
 
 from apps.documents.models import Document, DocumentChunk
 from apps.ingestion.models import IngestionJob
+from apps.llm import registry
 from apps.qa.models import Conversation, QATurn
 from apps.ui import views
 from config import runtime_preferences
@@ -92,9 +93,53 @@ def test_documents_page_renders_embedded_library_and_scope_controls():
     assert 'value="all"' in body
     assert 'value="selected"' in body
     assert 'value="none"' in body
+    assert '<div class="scope-selection" id="scope-selection">' in body
+    assert "Start chat" in body
+    assert "Chat with this scope" not in body
     assert "data-upload-url" in body
     assert "documents.js" in body
     assert document.pk
+
+
+@pytest.mark.django_db
+def test_documents_page_selected_scope_has_per_document_enable_controls_and_persian_label():
+    make_document()
+    client = Client()
+    client.post(
+        reverse("ui:set_language"),
+        {"language": "fa", "next": reverse("ui:documents")},
+    )
+    body = client.get(reverse("ui:documents")).content.decode()
+    assert "شروع گفتگو" in body
+    assert "گفتگو با این دامنه" not in body
+    assert "یک یا چند سند آماده را در ادامه برای جست‌وجو و گفتگو فعال کنید." in body
+    assert '<div class="scope-selection" id="scope-selection">' in body
+
+    script = (Path(settings.BASE_DIR) / "static" / "js" / "documents.js").read_text(
+        encoding="utf-8"
+    )
+    assert "scopeToggleButton" in script
+    assert '"toggle-scope"' in script
+    assert "enabledScopeIds" in script
+    assert "docs.scope_enable_document" in script
+    assert "docs.scope_disable_document" in script
+    assert "scope-led-dot" in script
+    assert "is-scope-on" in script
+    assert "is-scope-off" in script
+    assert 'data-scope-state' in script
+    assert "if (!document.ready) return null;" in script
+    # One declaration in the card header and one in the table action cell.
+    assert script.count("const scopeToggle = scopeToggleButton(document);") == 2
+
+    css = (Path(settings.BASE_DIR) / "static" / "css" / "app.css").read_text(
+        encoding="utf-8"
+    )
+    assert ".document-card.is-scope-on" in css
+    assert ".document-card.is-scope-off" in css
+    assert "border-right-color: var(--good)" in css
+    assert "border-right-color: var(--danger)" in css
+    assert ".scope-led.is-enabled .scope-led-dot" in css
+    assert ".scope-led.is-disabled .scope-led-dot" in css
 
 
 @pytest.mark.django_db
@@ -130,8 +175,33 @@ def test_chat_page_renders_existing_turns_and_sources():
     assert "پایتخت ایران تهران است." in body
     assert "data-source-document=\"4\"" in body
     assert "data-source-chunk=\"9\"" in body
+    assert "data-copy-question" in body
+    assert "data-copy-answer" in body
+    assert "data-copy-sources" in body
+    assert '<details class="sources">' in body
+    assert '<summary class="sources-head"' in body
+    assert 'class="sources-summary"' in body
+    assert (
+        '<button class="icon-button icon-button-small copy-button" type="button" '
+        "data-copy-question title="
+    ) in body
+    assert (
+        '<button class="icon-button icon-button-small copy-button" type="button" '
+        "data-copy-answer title="
+    ) in body
+    assert (
+        '<button class="icon-button icon-button-small copy-button" type="button" '
+        "data-copy-sources title="
+    ) in body
+    assert '<button class="text-button" type="button" data-copy' not in body
     assert 'id="chat-form"' in body
     assert 'id="stop-button"' in body
+    assert 'id="chat-model-select"' in body
+    assert 'id="model-connection"' in body
+    assert 'class="composer-footer"' in body
+    assert body.index('id="question-input"') < body.index('id="chat-model-select"')
+    assert 'data-chat-model-url="' in body
+    assert "chat-models" in body
 
 
 @pytest.mark.django_db
@@ -184,8 +254,53 @@ def test_settings_page_renders_safe_fields_and_llm_status():
     assert response.status_code == 200
     assert "setting-LLM_PROFILE" in body
     assert "setting-RETRIEVAL_CONFIDENCE_THRESHOLD" in body
+    assert 'name="QA_MODEL_ONLY_MODE"' in body
     assert "settings/save/" in body
     assert "settings/reset/" in body
+
+
+@pytest.mark.django_db
+def test_chat_page_shows_model_only_disclosure_only_for_model_only_turns():
+    conversation = Conversation.objects.create(title="Model answers", session_key="")
+    QATurn.objects.create(
+        conversation=conversation,
+        sequence=1,
+        question="Model-only question",
+        answer="Model-only answer.",
+        mode=QATurn.Mode.DIRECT,
+        status=QATurn.Status.ANSWERED,
+        grounded=False,
+        metadata={"model_only": True},
+    )
+    QATurn.objects.create(
+        conversation=conversation,
+        sequence=2,
+        question="Confirmed direct question",
+        answer="Confirmed direct answer.",
+        mode=QATurn.Mode.DIRECT,
+        status=QATurn.Status.ANSWERED,
+        grounded=False,
+        metadata={"direct_confirmed": True},
+    )
+    body = Client().get(
+        reverse("ui:chat_conversation", args=[conversation.pk])
+    ).content.decode()
+    notice = "This answer was not found in your documents and was generated by the model."
+    markup = f'<p class="notice notice-warn">{notice}</p>'
+    assert body.count(markup) == 1
+    assert body.index("Model-only answer.") < body.index(markup)
+    assert body.index(markup) < body.index("Confirmed direct question")
+
+
+@pytest.mark.django_db
+def test_settings_save_enables_model_only_mode():
+    data = _valid_settings_form({"QA_MODEL_ONLY_MODE": True})
+    response = Client().post(reverse("ui:settings_save"), data)
+    assert response.status_code == 302
+    saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+    assert saved["QA_MODEL_ONLY_MODE"] is True
+    assert settings.QA_MODEL_ONLY_MODE is True
+    Client().post(reverse("ui:settings_reset"))
 
 
 # ---------------------------------------------------------------------------
@@ -319,6 +434,80 @@ def test_chat_stream_yields_sources_deltas_and_result(monkeypatch):
 
     conversations = client.get(reverse("ui:api_conversations")).json()
     assert len(conversations["conversations"]) == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("document_ids", [[2], [2, 7]])
+def test_chat_stream_selected_scope_passes_document_ids_to_pipeline(
+    monkeypatch, document_ids
+):
+    captured = []
+
+    class Pipeline:
+        def __init__(self, conversation=None):
+            self.conversation = conversation
+
+        def stream_answer(self, question, **kwargs):
+            captured.append({"question": question, **kwargs})
+            yield {
+                "type": "result",
+                "result": {
+                    "status": "answered",
+                    "mode": "grounded",
+                    "grounded": True,
+                    "verified": True,
+                    "answer": "Scoped answer.",
+                    "sources": [],
+                    "requires_confirmation": False,
+                },
+            }
+
+    monkeypatch.setattr(views, "_build_pipeline", lambda conversation: Pipeline(conversation))
+    response = Client().post(
+        reverse("ui:api_chat_stream"),
+        data=json.dumps(
+            {
+                "question": "Only selected documents?",
+                "scope": "selected",
+                "document_ids": document_ids,
+                "persist": False,
+            }
+        ),
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    body = sse_payload(response)
+    assert "Scoped answer." in body
+    assert captured
+    assert captured[0]["document_ids"] == tuple(document_ids)
+    assert captured[0]["persist"] is False
+
+
+@pytest.mark.django_db
+def test_chat_stream_selected_scope_accepts_form_document_ids(monkeypatch):
+    captured = []
+
+    class Pipeline:
+        def __init__(self, conversation=None):
+            self.conversation = conversation
+
+        def stream_answer(self, question, **kwargs):
+            captured.append(kwargs)
+            yield {"type": "result", "result": {"status": "answered", "answer": "ok", "sources": []}}
+
+    monkeypatch.setattr(views, "_build_pipeline", lambda conversation: Pipeline(conversation))
+    response = Client().post(
+        reverse("ui:api_chat_stream"),
+        {
+            "question": "Scoped?",
+            "scope": "selected",
+            "document_ids[]": ["3", "8"],
+            "persist": "false",
+        },
+    )
+    assert response.status_code == 200
+    assert sse_payload(response)
+    assert captured[0]["document_ids"] == (3, 8)
 
 
 @pytest.mark.django_db
@@ -495,6 +684,317 @@ def test_settings_rejects_cross_field_chunk_order():
     assert not Path(settings.RUNTIME_SETTINGS_FILE).exists()
 
 
+@pytest.mark.django_db
+def test_settings_online_llm_fields_are_masked_and_secret_is_preserved():
+    response = Client().get(reverse("ui:settings"))
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert 'name="ONLINE_LLM_ENABLED"' in body
+    assert 'name="ONLINE_LLM_PROVIDER"' in body
+    assert 'name="ONLINE_LLM_BASE_URL"' in body
+    assert 'name="ONLINE_LLM_API_KEY"' in body
+    assert 'type="password"' in body
+    assert 'id="setting-ONLINE_LLM_MODEL"' in body
+    assert 'id="test-online-connection"' in body
+    assert 'id="online-connection-badge"' in body
+    assert "online-settings-data" in body
+
+    data = _valid_settings_form(
+        {
+            "ONLINE_LLM_ENABLED": True,
+            "ONLINE_LLM_PROVIDER": "Example",
+            "ONLINE_LLM_BASE_URL": "https://example.test/v1",
+            "ONLINE_LLM_API_KEY": "sk-secret-value",
+            "ONLINE_LLM_MODEL": "gpt-test",
+        }
+    )
+    response = Client().post(reverse("ui:settings_save"), data, follow=True)
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "sk-secret-value" not in body
+    saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+    assert saved["ONLINE_LLM_ENABLED"] is True
+    assert saved["ONLINE_LLM_PROVIDER"] == "Example"
+    assert saved["ONLINE_LLM_BASE_URL"] == "https://example.test/v1"
+    assert saved["ONLINE_LLM_API_KEY"] == "sk-secret-value"
+    assert saved["ONLINE_LLM_MODEL"] == "gpt-test"
+
+    # Submitting a blank key keeps the stored key.
+    blank = _valid_settings_form({"ONLINE_LLM_API_KEY": ""})
+    response = Client().post(reverse("ui:settings_save"), blank)
+    assert response.status_code == 302
+    saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+    assert saved["ONLINE_LLM_API_KEY"] == "sk-secret-value"
+
+    Client().post(reverse("ui:settings_reset"))
+    assert not Path(settings.RUNTIME_SETTINGS_FILE).exists()
+
+
+@pytest.mark.django_db
+def test_settings_disabled_online_fields_do_not_block_save():
+    data = _valid_settings_form(
+        {
+            "ONLINE_LLM_ENABLED": False,
+            "ONLINE_LLM_PROVIDER": "",
+            "ONLINE_LLM_BASE_URL": "",
+            "ONLINE_LLM_API_KEY": "",
+            "ONLINE_LLM_MODEL": "",
+            "ONLINE_LLM_TIMEOUT": "",
+        }
+    )
+    response = Client().post(reverse("ui:settings_save"), data)
+    assert response.status_code == 302
+    saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+    assert saved["ONLINE_LLM_ENABLED"] is False
+    assert saved["ONLINE_LLM_PROVIDER"] == ""
+    assert saved["ONLINE_LLM_BASE_URL"] == ""
+    assert saved["ONLINE_LLM_MODEL"] == ""
+    assert saved["ONLINE_LLM_TIMEOUT"] == 60
+
+    # A half-filled section is also allowed while the online toggle is off.
+    data = _valid_settings_form(
+        {
+            "ONLINE_LLM_ENABLED": False,
+            "ONLINE_LLM_PROVIDER": "",
+            "ONLINE_LLM_BASE_URL": "not-a-valid-url",
+            "ONLINE_LLM_MODEL": "",
+        }
+    )
+    response = Client().post(reverse("ui:settings_save"), data)
+    assert response.status_code == 302
+    saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+    assert saved["ONLINE_LLM_BASE_URL"] == "not-a-valid-url"
+
+    page = Client().get(reverse("ui:settings")).content.decode()
+    assert 'name="ONLINE_LLM_TIMEOUT"' in page
+    assert "field-invalid" not in page
+    Client().post(reverse("ui:settings_reset"))
+
+
+@pytest.mark.django_db
+def test_settings_rejects_bad_online_url_and_missing_model():
+    invalid_url = _valid_settings_form(
+        {
+            "ONLINE_LLM_ENABLED": True,
+            "ONLINE_LLM_BASE_URL": "ftp://bad.example",
+            "ONLINE_LLM_MODEL": "gpt-test",
+        }
+    )
+    response = Client().post(reverse("ui:settings_save"), invalid_url)
+    assert response.status_code == 400
+    assert "valid http:// or https:// URL" in response.content.decode()
+    assert not Path(settings.RUNTIME_SETTINGS_FILE).exists()
+
+    missing_model = _valid_settings_form(
+        {
+            "ONLINE_LLM_ENABLED": True,
+            "ONLINE_LLM_BASE_URL": "https://example.test/v1",
+            "ONLINE_LLM_MODEL": "",
+        }
+    )
+    response = Client().post(reverse("ui:settings_save"), missing_model)
+    assert response.status_code == 400
+    body = response.content.decode()
+    assert "field-invalid" in body
+    assert not Path(settings.RUNTIME_SETTINGS_FILE).exists()
+
+
+@pytest.mark.django_db
+def test_settings_local_model_picker_and_traversal_validation(tmp_path):
+    model_dir = tmp_path / "llm"
+    model_dir.mkdir(parents=True)
+    model_path = model_dir / "custom-model.gguf"
+    model_path.write_bytes(b"GGUF" + (3).to_bytes(4, "little") + b"\0" * 2048)
+
+    with override_settings(LLM_MODEL_DIR=str(model_dir)):
+        body = Client().get(reverse("ui:settings")).content.decode()
+        assert "custom-model.gguf" in body
+        assert 'name="LLM_LOCAL_MODEL"' in body
+
+        data = _valid_settings_form({"LLM_LOCAL_MODEL": "custom-model.gguf"})
+        response = Client().post(reverse("ui:settings_save"), data)
+        assert response.status_code == 302
+        saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+        assert saved["LLM_LOCAL_MODEL"] == "custom-model.gguf"
+
+        info = registry.llm_status()
+        assert info.model_name == "custom-model"
+
+        bad = _valid_settings_form({"LLM_LOCAL_MODEL": "../outside.gguf"})
+        response = Client().post(reverse("ui:settings_save"), bad)
+        assert response.status_code == 400
+        assert "Choose one of the allowed values" in response.content.decode()
+
+    Client().post(reverse("ui:settings_reset"))
+
+
+@pytest.mark.django_db
+def test_chat_model_picker_lists_and_switches_models(tmp_path):
+    model_dir = tmp_path / "llm"
+    model_dir.mkdir(parents=True)
+    model_path = model_dir / "custom-model.gguf"
+    model_path.write_bytes(b"GGUF" + (3).to_bytes(4, "little") + b"\0" * 2048)
+
+    client = Client()
+    with override_settings(LLM_MODEL_DIR=str(model_dir), LLM_LOCAL_MODEL=""):
+        page = client.get(reverse("ui:chat")).content.decode()
+        assert "custom-model.gguf" in page
+        assert 'value="local:custom-model.gguf"' in page
+        assert "chat-model-select" in page
+
+        response = client.post(
+            reverse("ui:api_chat_model"),
+            data=json.dumps({"kind": "local", "model": "custom-model.gguf"}),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["ok"] is True
+        assert payload["models"]["selected"] == "local:custom-model.gguf"
+        saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+        assert saved["LLM_LOCAL_MODEL"] == "custom-model.gguf"
+        assert saved["ONLINE_LLM_ENABLED"] is False
+
+        bad = client.post(
+            reverse("ui:api_chat_model"),
+            data=json.dumps({"kind": "local", "model": "../custom-model.gguf"}),
+            content_type="application/json",
+        )
+        assert bad.status_code == 400
+
+    with override_settings(
+        LLM_MODEL_DIR=str(model_dir),
+        ONLINE_LLM_BASE_URL="https://example.test/v1",
+        ONLINE_LLM_MODEL="gpt-default",
+        ONLINE_LLM_ENABLED=False,
+    ):
+        response = client.post(
+            reverse("ui:api_chat_model"),
+            data=json.dumps({"kind": "online", "model": "gpt-other"}),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["models"]["selected"] == "online:gpt-other"
+        assert payload["models"]["online"]["enabled"] is True
+        saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+        assert saved["ONLINE_LLM_ENABLED"] is True
+        assert saved["ONLINE_LLM_MODEL"] == "gpt-other"
+
+        response = client.post(
+            reverse("ui:api_chat_model"),
+            data=json.dumps({"kind": "local", "model": "custom-model.gguf"}),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        saved = json.loads(Path(settings.RUNTIME_SETTINGS_FILE).read_text(encoding="utf-8"))
+        assert saved["ONLINE_LLM_ENABLED"] is False
+        assert saved["LLM_LOCAL_MODEL"] == "custom-model.gguf"
+
+    client.post(reverse("ui:settings_reset"))
+
+
+@pytest.mark.django_db
+def test_online_llm_api_endpoints_and_key_forwarding(monkeypatch):
+    recorded = {}
+
+    def fake_test(**kwargs):
+        recorded.update(kwargs)
+        return {
+            "ok": True,
+            "provider": kwargs.get("provider") or "Example",
+            "base_url": kwargs["base_url"],
+            "models": ["gpt-test"],
+            "selected_model": kwargs.get("model") or "",
+            "model_available": True,
+            "error": "",
+            "message": "Connected.",
+        }
+
+    def fake_models(base_url, api_key="", *, timeout=12):
+        recorded.update({"models_base_url": base_url, "models_api_key": api_key})
+        return ["gpt-test", "gpt-other"]
+
+    monkeypatch.setattr(views, "test_online_connection", fake_test)
+    monkeypatch.setattr(views, "list_online_models", fake_models)
+    client = Client()
+
+    with override_settings(
+        ONLINE_LLM_API_KEY="sk-saved",
+        ONLINE_LLM_BASE_URL="https://old.example/v1",
+        ONLINE_LLM_MODEL="gpt-test",
+        ONLINE_LLM_PROVIDER="Old",
+        ONLINE_LLM_ENABLED=True,
+    ):
+        response = client.post(
+            reverse("ui:api_online_llm_test"),
+            data=json.dumps(
+                {
+                    "provider": "New",
+                    "base_url": "https://new.example/v1",
+                    "api_key": "",
+                    "model": "gpt-test",
+                }
+            ),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        assert response.json()["ok"] is True
+        # Saved secret is not forwarded to a newly entered provider URL.
+        assert recorded["api_key"] == ""
+        assert recorded["base_url"] == "https://new.example/v1"
+
+        response = client.post(
+            reverse("ui:api_online_llm_test"),
+            data=json.dumps(
+                {
+                    "provider": "Old",
+                    "base_url": "https://old.example/v1",
+                    "api_key": "",
+                    "model": "gpt-test",
+                }
+            ),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        assert recorded["api_key"] == "sk-saved"
+
+        response = client.post(
+            reverse("ui:api_online_llm_models"),
+            data=json.dumps(
+                {
+                    "base_url": "https://old.example/v1",
+                    "api_key": "",
+                }
+            ),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        assert response.json()["models"] == ["gpt-test", "gpt-other"]
+        assert recorded["models_api_key"] == "sk-saved"
+
+        status_response = client.get(reverse("ui:api_online_llm_status"))
+        payload = status_response.json()
+        assert payload["enabled"] is True
+        assert payload["configured"] is True
+        assert payload["connected"] is True
+        assert "sk-saved" not in status_response.content.decode()
+
+    with override_settings(ONLINE_LLM_ENABLED=False):
+        payload = client.get(reverse("ui:api_online_llm_status")).json()
+        assert payload["enabled"] is False
+        body = client.get(reverse("ui:home")).content.decode()
+        assert "online-llm-indicator" not in body
+
+    with override_settings(
+        ONLINE_LLM_ENABLED=True,
+        ONLINE_LLM_BASE_URL="https://old.example/v1",
+        ONLINE_LLM_MODEL="gpt-test",
+    ):
+        body = client.get(reverse("ui:home")).content.decode()
+        assert "online-llm-indicator" in body
+
+
 # ---------------------------------------------------------------------------
 # Exit endpoint (POST + CSRF + loopback + supervisor PID)
 # ---------------------------------------------------------------------------
@@ -608,8 +1108,27 @@ def test_ui_static_scope_and_streaming_contract_are_local():
     assert "data-stop-url" in chat
     assert "confirmation.messages" in chat
     assert "direct_confirm_title" in chat
+    assert "result.model_only" in chat
     assert "http://" not in documents + chat + common
     assert "https://" not in documents + chat + common
+
+
+def test_source_dialog_copy_buttons_cover_quote_and_full_passage():
+    root = Path(settings.BASE_DIR)
+    common = (root / "static" / "js" / "common.js").read_text(encoding="utf-8")
+    assert "function copyIconButton(" in common
+    assert "function sourceSection(" in common
+    assert '"icon-button icon-button-small copy-button"' in common
+    assert 'data-copy-source-quote' in common
+    assert 'data-copy-source-full' in common
+    assert 'event.target.closest("[data-copy-source-quote]")' in common
+    assert 'event.target.closest("[data-copy-source-full]")' in common
+    assert 'querySelector(".source-quote")' in common
+    assert 'querySelector(".source-full-text")' in common
+    assert 'source.copy_quote' in common
+    assert 'source.copy_full_text' in common
+    assert 't("source.quote")' in common
+    assert 't("source.full_text")' in common
 
 
 def test_ui_templates_are_offline_and_bilingual():

@@ -91,12 +91,41 @@ def test_shell_scripts_are_executable_and_parse(script: Path):
         "stop.sh",
         "download_models.sh",
         "build_offline_bundle.sh",
+        "update.sh",
     ],
 )
 def test_scripts_have_help(script: str):
     result = _run(SCRIPTS / script, "--help")
     assert result.returncode == 0, result.stderr
     assert "Usage:" in result.stdout
+
+
+def test_update_script_preserves_data_configuration_and_admin():
+    text = (SCRIPTS / "update.sh").read_text(encoding="utf-8")
+    assert "git -C \"$ROOT\" fetch" in text
+    assert "git -C \"$ROOT\" reset --hard" in text
+    assert "merge --ff-only" in text
+    assert "restore_env_file" in text
+    assert "--skip-admin" in text
+    assert "--keep-admin-password" in text
+    assert "--reuse-venv" in text
+    assert "--no-migrate" in text
+    assert "migrate --noinput" in text
+    assert "collectstatic --noinput" in text
+    assert "Skipping service restart" in text
+
+
+def test_installer_installs_llm_runtime_for_local_models():
+    install = (SCRIPTS / "install.sh").read_text(encoding="utf-8")
+    setup = (SCRIPTS / "setup.sh").read_text(encoding="utf-8")
+    common = (SCRIPTS / "lib" / "common.sh").read_text(encoding="utf-8")
+    assert "install_llm_runtime" in install
+    assert "llm_status" in install
+    assert "install_llm_runtime" in setup
+    assert "requirements-llm.txt" in common
+    assert "llama_cpp" in common
+    assert "--only-binary=:all:" in common
+    assert "abetlen.github.io/llama-cpp-python/whl/cpu" in common
 
 
 def test_makefile_exposes_lifecycle_targets():

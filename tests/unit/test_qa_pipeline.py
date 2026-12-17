@@ -65,6 +65,7 @@ def _pipeline(
     error: Exception | None = None,
     backend: bool = True,
     on_delta=None,
+    chunks: int = 2,
 ):
     retriever = FakeRetriever(
         make_response(list(hits)) if hits is not None else None
@@ -78,6 +79,7 @@ def _pipeline(
             context_size=context_size,
             error=error,
             on_delta=on_delta,
+            chunks=chunks,
         )
         if backend
         else None
@@ -310,6 +312,70 @@ def test_direct_mode_can_be_disabled_by_configuration():
     assert model.calls == []
 
 
+def test_model_only_mode_answers_directly_without_documents_or_confirmation():
+    pipeline, model, retriever = _pipeline(
+        ["Model answer."],
+        hits=[make_hit(FRENCH_TEXT)],
+        exam_hits=[make_hit(MCQ_TEXT, chunk_type="question", metadata=MCQ_METADATA)],
+    )
+    with override_settings(QA_MODEL_ONLY_MODE=True, QA_DIRECT_MODE_ENABLED=False):
+        result = pipeline.answer(
+            FRENCH_QUESTION,
+            persist=False,
+            document_ids=(1,),
+            direct_confirmed=False,
+        )
+    assert result.status == STATUS_ANSWERED
+    assert result.mode == MODE_DIRECT
+    assert result.model_only is True
+    assert result.as_dict()["model_only"] is True
+    assert result.grounded is False
+    assert result.verified is False
+    assert result.citations == []
+    assert result.sources == []
+    assert result.requires_confirmation is False
+    assert result.answer == "Model answer."
+    assert result.exam == {}
+    assert retriever.calls == []
+    assert len(model.calls) == 1
+    assert "documents" in model.calls[0]["messages"][0].content.lower()
+
+
+def test_streaming_model_only_mode_streams_raw_answer_with_flag():
+    pipeline, _, retriever = _pipeline(
+        ["Direct model answer."], hits=[make_hit(FRENCH_TEXT)]
+    )
+    with override_settings(QA_MODEL_ONLY_MODE=True):
+        events = list(
+            pipeline.stream_answer(FRENCH_QUESTION, persist=False, document_ids=(1,))
+        )
+    draft = "".join(event["text"] for event in events if event["type"] == "delta")
+    assert draft.strip() == "Direct model answer."
+    final = events[-1]["result"]
+    assert final["status"] == STATUS_ANSWERED
+    assert final["mode"] == MODE_DIRECT
+    assert final["model_only"] is True
+    assert retriever.calls == []
+
+
+@pytest.mark.django_db
+def test_model_only_mode_is_recorded_in_turn_metadata():
+    conversation = Conversation.objects.create(title="", session_key="")
+    pipeline, _, _ = _pipeline(["Stored model answer."])
+    with override_settings(QA_MODEL_ONLY_MODE=True):
+        result = pipeline.answer(
+            FRENCH_QUESTION,
+            conversation=conversation,
+            persist=True,
+        )
+    assert result.status == STATUS_ANSWERED
+    turn = QATurn.objects.get(pk=result.turn_id)
+    assert turn.mode == MODE_DIRECT
+    assert turn.metadata["model_only"] is True
+    assert turn.sources == []
+    assert turn.citations == []
+
+
 def test_exam_question_is_answered_from_the_stored_key_without_generation():
     pipeline, model, retriever = _pipeline(
         [],
@@ -432,6 +498,79 @@ def test_streaming_emits_sources_deltas_and_a_final_result():
     assert "Paris is the capital" in "".join(
         event["text"] for event in events if event["type"] == "delta"
     )
+
+
+def test_streaming_emits_only_the_answer_body():
+    raw = (
+        "The pwd command prints the working directory.\n"
+        "ANSWER:\nParis is the capital of France [S1].\n"
+        "SOURCES: [S1]\n"
+        "QUOTES:\n"
+        '[S1] "The capital of France is Paris."'
+    )
+    pipeline, _, _ = _pipeline([raw], hits=[make_hit(FRENCH_TEXT)], chunks=5)
+    events = list(
+        pipeline.stream_answer(FRENCH_QUESTION, persist=False, document_ids=(1,))
+    )
+    draft = "".join(event["text"] for event in events if event["type"] == "delta")
+    assert draft.strip() == "Paris is the capital of France [S1]."
+    assert "SOURCES" not in draft
+    assert "pwd" not in draft
+    final = events[-1]["result"]
+    assert final["status"] == STATUS_ANSWERED
+    assert final["answer"] == "Paris is the capital of France [S1]."
+
+
+def test_streaming_passes_unstructured_answers_through():
+    raw = 'The source says "The capital of France is Paris" [S1].'
+    pipeline, _, _ = _pipeline([raw], hits=[make_hit(FRENCH_TEXT)], chunks=4)
+    events = list(
+        pipeline.stream_answer(FRENCH_QUESTION, persist=False, document_ids=(1,))
+    )
+    draft = "".join(event["text"] for event in events if event["type"] == "delta")
+    final = events[-1]["result"]
+    assert final["status"] == STATUS_ANSWERED
+    assert draft.strip() == raw
+
+
+def test_streaming_stops_degenerate_repetition_loop():
+    preamble = "در چند شهر در ایران گلخانه وجود دارد؟ " + "گلستان، " * 80
+    pipeline, _, _ = _pipeline([preamble], hits=[make_hit(FRENCH_TEXT)], chunks=2)
+    events = list(
+        pipeline.stream_answer(FRENCH_QUESTION, persist=False, document_ids=(1,))
+    )
+    draft = "".join(event["text"] for event in events if event["type"] == "delta")
+    assert draft.count("گلستان،") < 12
+    final = events[-1]["result"]
+    assert final["status"] != STATUS_ANSWERED
+    assert "repetition_truncated" in final["warnings"]
+
+
+def test_repetition_guard_truncates_loop_after_valid_answer():
+    loop = "Paris is the capital of France [S1]. " * 12
+    raw = grounded_answer() + "\n" + loop
+    pipeline, _, _ = _pipeline([raw], hits=[make_hit(FRENCH_TEXT)], chunks=3)
+    result = pipeline.answer(FRENCH_QUESTION, persist=False, document_ids=(1,))
+    assert result.status == STATUS_ANSWERED
+    assert result.answer == "Paris is the capital of France [S1]."
+    assert "repetition_truncated" in result.warnings
+
+
+def test_streaming_direct_mode_forwards_raw_deltas():
+    pipeline, _, _ = _pipeline(["Direct answer."], hits=[make_hit(FRENCH_TEXT)])
+    events = list(
+        pipeline.stream_answer(
+            FRENCH_QUESTION,
+            persist=False,
+            document_ids=(),
+            direct_confirmed=True,
+        )
+    )
+    draft = "".join(event["text"] for event in events if event["type"] == "delta")
+    assert draft.strip() == "Direct answer."
+    final = events[-1]["result"]
+    assert final["mode"] == MODE_DIRECT
+    assert final["answer"] == "Direct answer."
 
 
 def test_pre_cancelled_request_returns_cancelled_without_generation():
@@ -557,6 +696,12 @@ def test_document_ids_int_is_normalised_to_a_tuple_scope():
     pipeline, _, retriever = _grounded()
     pipeline.answer(FRENCH_QUESTION, persist=False, document_ids=3)
     assert retriever.calls[-1]["filters"].document_ids == (3,)
+
+
+def test_document_ids_multi_selection_is_preserved():
+    pipeline, _, retriever = _grounded()
+    pipeline.answer(FRENCH_QUESTION, persist=False, document_ids=(3, 9))
+    assert retriever.calls[-1]["filters"].document_ids == (3, 9)
 
 
 def test_confidence_label_and_refusal_helper_are_stable():

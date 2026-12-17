@@ -47,12 +47,15 @@
           <span>{% t 'docs.scope_none' %}</span>
         </label>
       </div>
-      <div class="scope-tools">
-        <button class="text-button" type="button" data-scope-check-all>{% t 'common.all' %}</button>
-        <button class="text-button" type="button" data-scope-check-none>{% t 'common.none' %}</button>
-      </div>
-      <div class="scope-documents" id="scope-documents">
-        <p class="muted small">{% t 'common.loading' %}</p>
+      <div class="scope-selection" id="scope-selection">
+        <p class="muted small scope-selected-help">{% t 'docs.scope_selected_help' %}</p>
+        <div class="scope-tools">
+          <button class="text-button" type="button" data-scope-check-all>{% t 'common.all' %}</button>
+          <button class="text-button" type="button" data-scope-check-none>{% t 'common.none' %}</button>
+        </div>
+        <div class="scope-documents" id="scope-documents">
+          <p class="muted small">{% t 'common.loading' %}</p>
+        </div>
       </div>
       <p class="scope-summary" id="scope-summary" aria-live="polite"></p>
       <p class="muted small">{% t 'docs.ready_only_hint' %}</p>

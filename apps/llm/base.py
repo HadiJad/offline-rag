@@ -177,6 +177,8 @@ class LLMStatus:
     package_available: bool
     gpu_layers: int
     device: str = "cpu"
+    provider: str = ""
+    online: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -191,6 +193,8 @@ class LLMStatus:
             "package_available": self.package_available,
             "gpu_layers": self.gpu_layers,
             "device": self.device,
+            "provider": self.provider,
+            "online": self.online,
         }
 
 

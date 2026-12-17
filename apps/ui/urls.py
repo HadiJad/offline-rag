@@ -16,6 +16,21 @@ urlpatterns = [
     path("settings/", views.settings_page, name="settings"),
     path("settings/save/", views.settings_update, name="settings_save"),
     path("settings/reset/", views.settings_reset, name="settings_reset"),
+    path(
+        "api/online-llm/test/",
+        views.api_online_llm_test,
+        name="api_online_llm_test",
+    ),
+    path(
+        "api/online-llm/models/",
+        views.api_online_llm_models,
+        name="api_online_llm_models",
+    ),
+    path(
+        "api/online-llm/status/",
+        views.api_online_llm_status,
+        name="api_online_llm_status",
+    ),
     path("stopped/", views.stopped, name="stopped"),
     path("language/", views.set_language, name="set_language"),
     path("exit/", views.exit_app, name="exit"),
@@ -62,6 +77,7 @@ urlpatterns = [
     path("api/chat/ask/", views.api_chat_ask, name="api_chat_ask"),
     path("api/chat/stream/", views.api_chat_stream, name="api_chat_stream"),
     path("api/chat/stop/", views.api_chat_stop, name="api_chat_stop"),
+    path("api/chat/model/", views.api_chat_model, name="api_chat_model"),
     path(
         "api/conversations/",
         views.api_conversations,

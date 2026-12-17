@@ -4,6 +4,11 @@
     <span class="turn-role">{% t 'chat.you' %}</span>
   </div>
   <div class="turn-text" dir="auto">{{ turn.question }}</div>
+  <div class="turn-actions">
+    <button class="icon-button icon-button-small copy-button" type="button" data-copy-question title="{% t 'chat.copy_question' %}" aria-label="{% t 'chat.copy_question' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+  </div>
 </article>
 
 <article class="turn turn-assistant{% if turn.status == 'refused' %} turn-refused{% endif %}" data-turn-id="{{ turn.pk }}">
@@ -33,7 +38,7 @@
     <div class="turn-text answer-text" dir="auto">{{ turn.answer }}</div>
   {% endif %}
 
-  {% if turn.mode == 'direct_model' and turn.status == 'answered' %}
+  {% if turn.mode == 'direct_model' and turn.metadata.model_only and turn.status == 'answered' %}
     <p class="notice notice-warn">{% t 'chat.direct_ungrounded_notice' %}</p>
   {% endif %}
   {% if turn.mode == 'exam' and turn.status == 'answered' %}
@@ -41,39 +46,59 @@
   {% endif %}
 
   {% if turn.sources %}
-    <div class="sources">
-      <h3>{% t 'chat.sources' %}</h3>
-      <ol class="source-list">
-        {% for source in turn.sources %}
-          <li>
-            <button
-              type="button"
-              class="source-link"
-              data-source-document="{{ source.document_id }}"
-              data-source-chunk="{{ source.chunk_id }}"
-              data-source-quote="{{ source.quote }}"
-            >
-              <span class="source-label">[{{ source.label|default:source.source_index }}]</span>
-              <span class="source-name">{{ source.filename }}</span>
-              {% if source.page_start %}
-                <span class="source-meta">{% t 'chat.source_page' page=source.page_start %}</span>
-              {% endif %}
-              {% if source.section_path %}
-                <span class="source-meta">{{ source.section_path }}</span>
-              {% endif %}
-            </button>
-            {% if source.quote %}
-              <blockquote dir="auto">{{ source.quote }}</blockquote>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ol>
-    </div>
+    <details class="sources">
+      <summary class="sources-head" title="{% t 'chat.sources_expand' %}">
+        <span class="sources-title">
+          <span class="sources-link">{% t 'chat.sources' %}</span>
+          <span class="sources-count">({{ turn.sources|length }})</span>
+        </span>
+        <span class="sources-summary" dir="auto">
+          {% for source in turn.sources|slice:":2" %}
+            <span class="source-summary-item">[{{ source.label|default:source.source_index }}] {{ source.filename }}</span>
+          {% endfor %}
+          {% if turn.sources|length > 2 %}
+            <span class="source-summary-more">+{{ turn.sources|length|add:"-2" }}</span>
+          {% endif %}
+        </span>
+        <svg class="sources-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="sources-body">
+        <div class="sources-actions">
+          <button class="icon-button icon-button-small copy-button" type="button" data-copy-sources title="{% t 'chat.copy_sources' %}" aria-label="{% t 'chat.copy_sources' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <ol class="source-list">
+          {% for source in turn.sources %}
+            <li>
+              <button
+                type="button"
+                class="source-link"
+                data-source-document="{{ source.document_id }}"
+                data-source-chunk="{{ source.chunk_id }}"
+                data-source-quote="{{ source.quote }}"
+              >
+                <span class="source-label">[{{ source.label|default:source.source_index }}]</span>
+                <span class="source-name">{{ source.filename }}</span>
+                {% if source.page_start %}
+                  <span class="source-meta">{% t 'chat.source_page' page=source.page_start %}</span>
+                {% endif %}
+                {% if source.section_path %}
+                  <span class="source-meta">{{ source.section_path }}</span>
+                {% endif %}
+              </button>
+            </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </details>
   {% endif %}
 
   {% if turn.status == 'answered' %}
     <div class="turn-actions">
-      <button class="text-button" type="button" data-copy-answer>{% t 'chat.copy' %}</button>
+      <button class="icon-button icon-button-small copy-button" type="button" data-copy-answer title="{% t 'chat.copy' %}" aria-label="{% t 'chat.copy' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
       <button class="text-button" type="button" data-regenerate data-question="{{ turn.question }}">{% t 'chat.regenerate' %}</button>
     </div>
   {% endif %}

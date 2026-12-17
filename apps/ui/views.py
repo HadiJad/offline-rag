@@ -36,8 +36,22 @@ from apps.ingestion.jobs import (
 )
 from apps.ingestion.models import IngestionJob
 from apps.ingestion.progress import job_payload
-from apps.llm.base import CancellationToken
-from apps.llm.registry import public_llm_status
+from apps.llm.base import CancellationToken, LLMError, LLMUnavailableError
+from apps.llm.openai_compatible import (
+    OnlineConfigError,
+    list_online_models,
+    online_config_from_settings,
+    test_online_connection,
+    validate_online_config,
+)
+from apps.llm.profiles import (
+    ModelProfileError,
+    discover_local_models,
+    model_directory,
+    resolve_local_model_choice,
+    resolve_model_file,
+)
+from apps.llm.registry import public_llm_status, reset_llm_backend
 from apps.nlp.normalize import normalize_search
 from apps.qa.models import Conversation
 from apps.qa.pipeline import QAPipeline
@@ -45,7 +59,9 @@ from apps.ui.context_processors import current_ui_language
 from apps.ui.i18n import SUPPORTED_UI_LANGUAGES, translate
 from apps.ui.presentation import conversation_payload, document_payload
 from config.runtime_preferences import (
+    PREFERENCES,
     apply_runtime_preferences,
+    load_overrides,
     preference_state,
     reset_runtime_preferences,
     save_overrides,
@@ -187,12 +203,11 @@ def _as_ids(value) -> list[int] | None:
 
 def _scope_from_request(data) -> tuple[tuple[int, ...] | None, str]:
     mode = str(data.get("scope") or "").strip().lower()
-    raw_ids = data.get("document_ids")
-    if isinstance(data, dict):
-        raw_ids = data.get("document_ids")
-    else:
+    if hasattr(data, "getlist"):
         values = data.getlist("document_ids[]") or data.getlist("document_ids")
         raw_ids = values if values else data.get("document_ids")
+    else:
+        raw_ids = data.get("document_ids")
     if mode == "all":
         return None, "all"
     if mode == "none":
@@ -407,9 +422,150 @@ def chat(request, conversation_id: int | None = None):
             "turns": turns,
             "conversations": _conversations_for(request),
             "initial_documents": _documents_payload(language),
+            "chat_models": _chat_model_payload(),
             "llm": public_llm_status(),
         },
     )
+
+
+def _chat_model_payload() -> dict:
+    """Current model selection plus choices for the chat composer picker."""
+
+    local_models = discover_local_models()
+    explicit_local = str(getattr(django_settings, "LLM_LOCAL_MODEL", "") or "").strip()
+    effective_local = explicit_local
+    if not effective_local:
+        try:
+            info = resolve_model_file()
+            if info.path is not None:
+                effective_local = (
+                    info.path.resolve()
+                    .relative_to(model_directory().resolve())
+                    .as_posix()
+                )
+        except (ModelProfileError, OSError, ValueError):
+            effective_local = ""
+    for item in local_models:
+        item["selected"] = bool(
+            effective_local and item["relative_path"] == effective_local
+        )
+
+    online = online_config_from_settings(django_settings)
+    online_available = bool(online["base_url"])
+    online_enabled = bool(online["enabled"])
+    if online_enabled:
+        selected = f"online:{online['model']}" if online["model"] else ""
+    else:
+        chosen = next((item for item in local_models if item["selected"]), None)
+        selected = f"local:{chosen['relative_path']}" if chosen else ""
+    return {
+        "selected": selected,
+        "local": local_models,
+        "online": {
+            "available": online_available,
+            "enabled": online_enabled,
+            "provider": online["provider"],
+            "model": online["model"],
+        },
+    }
+
+
+@require_http_methods(["GET", "POST"])
+def api_chat_model(request):
+    if request.method == "GET":
+        return JsonResponse({"ok": True, "models": _chat_model_payload()})
+
+    data = _payload(request)
+    kind = str(data.get("kind") or "").strip().lower()
+    model = str(data.get("model") or "").strip()
+    if kind not in {"local", "online"} or not model:
+        return JsonResponse(
+            {
+                "ok": False,
+                "error": "invalid_request",
+                "message": "Model kind and id are required.",
+            },
+            status=400,
+        )
+
+    overrides = load_overrides()
+    if kind == "local":
+        choice = resolve_local_model_choice(model)
+        if choice is None or not choice.available:
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "error": "invalid_model",
+                    "message": "The selected local model is not available.",
+                },
+                status=400,
+            )
+        overrides["LLM_LOCAL_MODEL"] = model
+        overrides["ONLINE_LLM_ENABLED"] = False
+    else:
+        config = online_config_from_settings(django_settings)
+        if not config["base_url"]:
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "error": "online_unavailable",
+                    "message": "Configure the online provider in Settings first.",
+                },
+                status=400,
+            )
+        ready, reason = validate_online_config({**config, "model": model})
+        if not ready:
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "error": "online_unavailable",
+                    "message": reason,
+                },
+                status=400,
+            )
+        overrides["ONLINE_LLM_ENABLED"] = True
+        overrides["ONLINE_LLM_MODEL"] = model
+
+    save_overrides(overrides)
+    apply_runtime_preferences()
+    reset_llm_backend()
+    return JsonResponse(
+        {
+            "ok": True,
+            "models": _chat_model_payload(),
+            "llm": public_llm_status(),
+        }
+    )
+
+
+def _models_settings_context() -> dict:
+    local_models = discover_local_models()
+    selected_local = str(getattr(django_settings, "LLM_LOCAL_MODEL", "") or "").strip()
+    for item in local_models:
+        item["selected"] = bool(selected_local and item["relative_path"] == selected_local)
+    online = online_config_from_settings(django_settings)
+    return {
+        "local_models": local_models,
+        "selected_local_model": selected_local,
+        "online": {
+            "enabled": bool(online["enabled"]),
+            "provider": online["provider"],
+            "base_url": online["base_url"],
+            "model": online["model"],
+            "has_api_key": bool(online["api_key"]),
+            "timeout": online["timeout"],
+        },
+    }
+
+
+def _settings_template_context(errors: dict | None = None) -> dict:
+    context = {
+        "groups": preference_state(),
+        "llm": public_llm_status(),
+        "errors": errors or {},
+    }
+    context.update(_models_settings_context())
+    return context
 
 
 @require_GET
@@ -417,11 +573,7 @@ def settings_page(request):
     return render(
         request,
         "ui/settings.html",
-        {
-            "groups": preference_state(),
-            "llm": public_llm_status(),
-            "errors": {},
-        },
+        _settings_template_context(),
     )
 
 
@@ -438,15 +590,20 @@ def settings_update(request):
             return render(
                 request,
                 "ui/settings.html",
-                {
-                    "groups": preference_state(),
-                    "llm": public_llm_status(),
-                    "errors": localized,
-                },
+                _settings_template_context(localized),
                 status=400,
             )
+        existing = load_overrides()
+        for spec in PREFERENCES:
+            if (
+                spec.kind == "secret"
+                and spec.key not in cleaned
+                and spec.key in existing
+            ):
+                cleaned[spec.key] = existing[spec.key]
         save_overrides(cleaned)
         apply_runtime_preferences()
+        reset_llm_backend()
         messages.success(request, translate("settings.saved", language))
         return redirect("ui:settings")
     return redirect("ui:settings")
@@ -456,8 +613,129 @@ def settings_update(request):
 def settings_reset(request):
     language = current_ui_language(request)
     reset_runtime_preferences()
+    reset_llm_backend()
     messages.success(request, translate("settings.reset_done", language))
     return redirect("ui:settings")
+
+
+def _online_request_config(request) -> dict:
+    data = _payload(request)
+    if not isinstance(data, dict):
+        data = {}
+
+    def submitted(name: str) -> str | None:
+        if name not in data or data.get(name) is None:
+            return None
+        return str(data.get(name) or "").strip()
+
+    saved_base_url = str(
+        getattr(django_settings, "ONLINE_LLM_BASE_URL", "") or ""
+    ).strip().rstrip("/")
+    base_url = submitted("base_url")
+    if base_url is None:
+        base_url = saved_base_url
+    api_key = submitted("api_key")
+    if not api_key and base_url.rstrip("/") == saved_base_url:
+        # Never forward the saved key to a newly typed provider URL.
+        api_key = str(getattr(django_settings, "ONLINE_LLM_API_KEY", "") or "").strip()
+    provider = submitted("provider")
+    if provider is None:
+        provider = str(getattr(django_settings, "ONLINE_LLM_PROVIDER", "") or "").strip()
+    model = submitted("model")
+    if model is None:
+        model = str(getattr(django_settings, "ONLINE_LLM_MODEL", "") or "").strip()
+    try:
+        configured_timeout = float(
+            getattr(django_settings, "ONLINE_LLM_TIMEOUT", 60) or 60
+        )
+    except (TypeError, ValueError):
+        configured_timeout = 60.0
+    return {
+        "base_url": base_url,
+        "api_key": api_key,
+        "provider": provider,
+        "model": model,
+        "timeout": max(5.0, min(configured_timeout, 30.0)),
+    }
+
+
+@require_POST
+def api_online_llm_test(request):
+    config = _online_request_config(request)
+    result = test_online_connection(
+        base_url=config["base_url"],
+        api_key=config["api_key"],
+        provider=config["provider"],
+        model=config["model"],
+        timeout=min(config["timeout"], 12.0),
+    )
+    return JsonResponse(result)
+
+
+@require_POST
+def api_online_llm_models(request):
+    config = _online_request_config(request)
+    if not config["base_url"]:
+        return JsonResponse(
+            {
+                "ok": False,
+                "models": [],
+                "error": "invalid_url",
+                "message": "Provider base URL is required",
+            },
+            status=400,
+        )
+    try:
+        models = list_online_models(
+            config["base_url"],
+            config["api_key"],
+            timeout=min(config["timeout"], 15.0),
+        )
+    except (LLMError, LLMUnavailableError, OnlineConfigError, ValueError) as exc:
+        return JsonResponse(
+            {
+                "ok": False,
+                "models": [],
+                "error": "models_failed",
+                "message": str(exc),
+            },
+            status=400,
+        )
+    return JsonResponse({"ok": True, "models": models, "error": "", "message": ""})
+
+
+@require_GET
+def api_online_llm_status(request):
+    config = online_config_from_settings(django_settings)
+    payload = {
+        "ok": True,
+        "enabled": bool(config["enabled"]),
+        "configured": False,
+        "connected": False,
+        "provider": config["provider"],
+        "model": config["model"],
+        "error": "",
+        "message": "",
+    }
+    if not config["enabled"]:
+        payload["message"] = "Online LLM is disabled"
+        return JsonResponse(payload)
+    if not config["base_url"] or not config["model"]:
+        payload["error"] = "not_configured"
+        payload["message"] = "Online LLM provider settings are incomplete"
+        return JsonResponse(payload)
+    payload["configured"] = True
+    result = test_online_connection(
+        base_url=config["base_url"],
+        api_key=config["api_key"],
+        provider=config["provider"],
+        model=config["model"],
+        timeout=min(max(5.0, config["timeout"]), 8.0),
+    )
+    payload["connected"] = bool(result.get("ok"))
+    payload["error"] = str(result.get("error") or "")
+    payload["message"] = str(result.get("message") or "")
+    return JsonResponse(payload)
 
 
 @require_GET
