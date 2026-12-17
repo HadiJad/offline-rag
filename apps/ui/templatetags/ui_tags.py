@@ -1,4 +1,4 @@
-"""Template helpers for the local bilingual dictionary."""
+"""Template helpers for the local trilingual dictionary."""
 
 from __future__ import annotations
 

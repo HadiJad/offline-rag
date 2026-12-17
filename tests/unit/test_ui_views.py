@@ -1149,3 +1149,111 @@ def test_health_endpoint_remains_offline_and_backend_only():
     payload = Client().get(reverse("ui:health")).json()
     assert payload["offline"] is True
     assert "answer" not in payload
+
+
+# ---------------------------------------------------------------------------
+# Trilingual UI (en / fa / ar)
+# ---------------------------------------------------------------------------
+@pytest.mark.django_db
+def test_arabic_language_switch_is_rtl_and_localizes_chat_and_navigation():
+    client = Client()
+    response = client.post(
+        reverse("ui:set_language"),
+        {"language": "ar", "next": reverse("ui:chat")},
+    )
+    assert response.status_code == 302
+    assert response.cookies[settings.LANGUAGE_COOKIE_NAME].value == "ar"
+
+    body = client.get(reverse("ui:chat")).content.decode()
+    assert '<html lang="ar" dir="rtl">' in body
+    assert "img/flags/sa.svg" in body
+    assert "img/flags/ir.svg" in body
+    assert "img/flags/gb.svg" in body
+    # Chat editor/composer labels and messages follow the selected language.
+    assert "اسأل سؤالًا عن مستنداتك…" in body
+    assert ">إرسال<" in body
+    assert ">إيقاف<" in body
+    assert "النماذج المحلية" in body
+    assert "نطاق الدردشة" in body
+    assert "placeholder=\"Ask a question about your documents…\"" not in body
+    assert "placeholder=\"پرسشی دربارهٔ اسناد خود بپرسید…\"" not in body
+
+    settings_body = client.get(reverse("ui:settings")).content.decode()
+    assert '<html lang="ar" dir="rtl">' in settings_body
+    assert "إعدادات" in settings_body
+
+    documents_body = client.get(reverse("ui:documents")).content.decode()
+    assert "المستندات" in documents_body
+    assert "ابدأ الدردشة" in documents_body
+
+
+@pytest.mark.django_db
+def test_arabic_api_errors_are_localized(monkeypatch):
+    client = Client()
+    client.cookies[settings.LANGUAGE_COOKIE_NAME] = "ar"
+
+    response = client.post(
+        reverse("ui:api_chat_model"),
+        data=json.dumps({"kind": "", "model": ""}),
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    assert response.json()["message"] == "نوع النموذج ومعرّفه مطلوبان."
+
+    response = client.post(
+        reverse("ui:api_chat_stop"),
+        data=json.dumps({}),
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    message = response.json()["message"]
+    assert "التوليد" in message
+
+    response = client.post(
+        reverse("ui:api_document_upload"),
+        data={},
+    )
+    assert response.status_code == 400
+    assert response.json()["message"] == "اختر ملفًا واحدًا على الأقل."
+
+    response = client.post(
+        reverse("ui:api_chat_stream"),
+        data=json.dumps({"question": "x" * 20001}),
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    assert response.json()["message"] == "السؤال طويل جدًا."
+
+
+@pytest.mark.django_db
+@override_settings(LOGIN_REQUIRED=True)
+def test_arabic_api_authentication_error_is_localized():
+    client = Client()
+    client.cookies[settings.LANGUAGE_COOKIE_NAME] = "ar"
+    response = client.get(reverse("ui:api_documents"), HTTP_ACCEPT="application/json")
+    assert response.status_code == 401
+    payload = response.json()
+    assert payload["error"] == "authentication_required"
+    assert payload["message"] == "المصادقة مطلوبة."
+
+
+def test_frontend_contains_arabic_chat_confirmation_and_datetime_support():
+    root = Path(settings.BASE_DIR) / "static" / "js"
+    chat = (root / "chat.js").read_text(encoding="utf-8")
+    datetime_js = (root / "datetime.js").read_text(encoding="utf-8")
+    pickers = (root / "pickers.js").read_text(encoding="utf-8")
+    assert 'messagesByLanguage[api.lang]' in chat
+    assert 'messageLanguage === "ar"' in chat
+    assert "AR_DIGITS" in datetime_js
+    assert "AR_WEEKDAYS" in datetime_js
+    assert "AR_MONTHS" in datetime_js
+    assert 'indexOf("ar") === 0' in datetime_js
+    assert 'dt.locale() === "ar"' in pickers
+
+
+def test_presentation_and_progress_labels_include_arabic():
+    from apps.ingestion.progress import stage_label
+    from apps.ui.presentation import LANGUAGE_LABELS, _label
+
+    assert stage_label("ocr")["ar"]
+    assert _label(LANGUAGE_LABELS, "ar", "ar")["current"] == "العربية"

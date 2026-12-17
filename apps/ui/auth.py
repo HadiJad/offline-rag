@@ -1,4 +1,4 @@
-"""Local login/logout views for the bilingual UI."""
+"""Local login/logout views for the trilingual UI."""
 
 from __future__ import annotations
 

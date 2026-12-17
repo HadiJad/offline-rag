@@ -148,7 +148,8 @@
   function renderCalendar() {
     if (!popover) return;
     const first = firstDayOfView();
-    const startDay = state.fa ? 6 : 0;
+    const rtl = dt.locale() === "fa" || dt.locale() === "ar";
+    const startDay = rtl ? 6 : 0;
     const offset = (first.getDay() - startDay + 7) % 7;
     const total = daysInView();
     const selected = selectedIso();
@@ -156,7 +157,9 @@
 
     const title = state.fa
       ? dt.FA_MONTHS[state.view.month - 1] + " " + dt.num(state.view.year)
-      : dt.EN_MONTHS[state.view.month - 1] + " " + state.view.year;
+      : (dt.locale() === "ar"
+        ? dt.AR_MONTHS[state.view.month - 1] + " " + dt.num(state.view.year)
+        : dt.EN_MONTHS[state.view.month - 1] + " " + state.view.year);
     const titleNode = popover.querySelector(".picker-title");
     if (titleNode) titleNode.textContent = title;
 
@@ -219,7 +222,7 @@
     const height = popover.offsetHeight || 340;
     let left = rect.left + window.scrollX;
     let top = rect.bottom + window.scrollY + 6;
-    if (dt.locale() === "fa") left = rect.right + window.scrollX - width;
+    if (dt.locale() === "fa" || dt.locale() === "ar") left = rect.right + window.scrollX - width;
     const maxLeft = window.scrollX + document.documentElement.clientWidth - width - 8;
     if (left > maxLeft) left = Math.max(8, maxLeft);
     if (left < window.scrollX + 8) left = window.scrollX + 8;
@@ -234,7 +237,7 @@
     popover = api.element("div", "picker-popover");
     popover.setAttribute("role", "dialog");
     popover.setAttribute("aria-modal", "false");
-    popover.setAttribute("dir", dt.locale() === "fa" ? "rtl" : "ltr");
+    popover.setAttribute("dir", dt.locale() === "fa" || dt.locale() === "ar" ? "rtl" : "ltr");
 
     const head = api.element("div", "picker-head");
     const prev = api.element("button", "picker-nav", "‹");

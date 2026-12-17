@@ -1,4 +1,4 @@
-"""Template context for the bilingual, RTL/LTR interface."""
+"""Template context for the trilingual, RTL/LTR interface."""
 
 from __future__ import annotations
 
@@ -24,6 +24,12 @@ UI_LANGUAGE_META = {
         "flag": "img/flags/ir.svg",
         "short": "FA",
     },
+    "ar": {
+        "name": "العربية",
+        "native": "العربية",
+        "flag": "img/flags/sa.svg",
+        "short": "AR",
+    },
 }
 
 
@@ -36,7 +42,7 @@ def ui_context(request) -> dict:
     language = current_ui_language(request)
     languages = []
     for code, name in settings.LANGUAGES:
-        if code not in {"en", "fa"}:
+        if code not in {"en", "fa", "ar"}:
             continue
         meta = UI_LANGUAGE_META.get(code, {})
         languages.append(
@@ -58,7 +64,7 @@ def ui_context(request) -> dict:
             "model": online["model"],
         },
         "UI_LANG": language,
-        "UI_DIR": "rtl" if language == "fa" else "ltr",
+        "UI_DIR": "rtl" if language in {"fa", "ar"} else "ltr",
         "UI_STRINGS": ui_strings(language),
         "UI_LANGUAGES": languages,
         "UI_CURRENT_LANGUAGE": UI_LANGUAGE_META.get(language, {}),

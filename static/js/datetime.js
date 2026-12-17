@@ -6,10 +6,13 @@
   if (!api) return;
 
   const FA_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+  const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
   const EN_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const FA_WEEKDAYS = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+  const AR_WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const FA_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+  const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
   function div(a, b) { return ~~(a / b); }
   function mod(a, b) { return a - div(a, b) * b; }
@@ -103,7 +106,10 @@
   function gregorianToJalali(gy, gm, gd) { return d2j(g2d(gy, gm, gd)); }
 
   function locale() {
-    return (document.documentElement.getAttribute("lang") || "en").toLowerCase().indexOf("fa") === 0 ? "fa" : "en";
+    const lang = (document.documentElement.getAttribute("lang") || "en").toLowerCase();
+    if (lang.indexOf("fa") === 0) return "fa";
+    if (lang.indexOf("ar") === 0) return "ar";
+    return "en";
   }
 
   function toLatinDigits(value) {
@@ -116,8 +122,14 @@
 
   function num(value) {
     const text = String(value == null ? "" : value);
-    if (locale() !== "fa") return text;
-    return text.replace(/[0-9]/g, function (ch) { return FA_DIGITS[Number(ch)]; });
+    const current = locale();
+    if (current === "fa") {
+      return text.replace(/[0-9]/g, function (ch) { return FA_DIGITS[Number(ch)]; });
+    }
+    if (current === "ar") {
+      return text.replace(/[0-9]/g, function (ch) { return AR_DIGITS[Number(ch)]; });
+    }
+    return text;
   }
 
   function fromParts(gy, gm, gd, h, m, s) {
@@ -190,15 +202,22 @@
   function formatWeekday(value) {
     const date = parse(value) || new Date();
     const index = date.getDay();
-    return locale() === "fa" ? FA_WEEKDAYS[index] : EN_WEEKDAYS[index];
+    const current = locale();
+    if (current === "fa") return FA_WEEKDAYS[index];
+    if (current === "ar") return AR_WEEKDAYS[index];
+    return EN_WEEKDAYS[index];
   }
 
   function monthName(index) {
-    return locale() === "fa" ? FA_MONTHS[index] : EN_MONTHS[index];
+    const current = locale();
+    if (current === "fa") return FA_MONTHS[index];
+    if (current === "ar") return AR_MONTHS[index];
+    return EN_MONTHS[index];
   }
 
   function weekdayNames(firstDay) {
-    const names = locale() === "fa" ? FA_WEEKDAYS : EN_WEEKDAYS;
+    const current = locale();
+    const names = current === "fa" ? FA_WEEKDAYS : (current === "ar" ? AR_WEEKDAYS : EN_WEEKDAYS);
     const ordered = [];
     for (let i = 0; i < 7; i += 1) ordered.push(names[(firstDay + i) % 7]);
     return ordered;
@@ -224,7 +243,9 @@
     jalaliMonthLength: jalaliMonthLength,
     FA_MONTHS: FA_MONTHS,
     EN_MONTHS: EN_MONTHS,
+    AR_MONTHS: AR_MONTHS,
     FA_WEEKDAYS: FA_WEEKDAYS,
     EN_WEEKDAYS: EN_WEEKDAYS,
+    AR_WEEKDAYS: AR_WEEKDAYS,
   };
 }());

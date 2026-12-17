@@ -189,7 +189,7 @@ CSRF_TRUSTED_ORIGINS = env_list(
 # Internationalisation
 # ---------------------------------------------------------------------------
 LANGUAGE_CODE = "en"
-LANGUAGES = [("en", "English"), ("fa", "فارسی")]
+LANGUAGES = [("en", "English"), ("fa", "فارسی"), ("ar", "العربية")]
 LOCALE_PATHS = [BASE_DIR / "locale"]
 USE_I18N = True
 USE_TZ = True
@@ -203,7 +203,27 @@ TIME_ZONE = env_str("DJANGO_TIME_ZONE", "UTC")
 IP_LANGUAGE_DETECTION = env_bool("IP_LANGUAGE_DETECTION", True)
 LANGUAGE_DEFAULT_FOR_LOCAL_IP = env_str("LANGUAGE_DEFAULT_FOR_LOCAL_IP", "fa")
 LANGUAGE_DEFAULT_FOR_UNKNOWN_IP = env_str("LANGUAGE_DEFAULT_FOR_UNKNOWN_IP", "en")
-COUNTRY_LANGUAGE_MAP = {"IR": "fa"}
+COUNTRY_LANGUAGE_MAP = {
+    "IR": "fa",
+    "SA": "ar",
+    "AE": "ar",
+    "EG": "ar",
+    "IQ": "ar",
+    "JO": "ar",
+    "KW": "ar",
+    "QA": "ar",
+    "BH": "ar",
+    "OM": "ar",
+    "YE": "ar",
+    "SY": "ar",
+    "LB": "ar",
+    "PS": "ar",
+    "LY": "ar",
+    "TN": "ar",
+    "DZ": "ar",
+    "MA": "ar",
+    "SD": "ar",
+}
 GEOIP_PATH = env_str("GEOIP_PATH", str(MODELS_DIR / "GeoLite2-Country.mmdb"))
 COUNTRY_HEADER_NAMES = env_list(
     "COUNTRY_HEADER_NAMES",

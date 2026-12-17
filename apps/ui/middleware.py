@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 
 from apps.ui.context_processors import current_ui_language
-from apps.ui.i18n import normalize_ui_language
+from apps.ui.i18n import normalize_ui_language, translate
 from config.runtime_preferences import apply_runtime_preferences
 
 logger = logging.getLogger(__name__)
@@ -190,7 +190,7 @@ class SessionAccessMiddleware:
                 language = current_ui_language(request)
                 logout(request)
                 if _wants_json(request):
-                    message = translation.gettext("Session expired") if language == "en" else "نشست منقضی شد"
+                    message = translate("errors.session_expired", language)
                     return JsonResponse(
                         {
                             "ok": False,
@@ -209,7 +209,10 @@ class SessionAccessMiddleware:
                     {
                         "ok": False,
                         "error": "authentication_required",
-                        "message": "Authentication required",
+                        "message": translate(
+                            "errors.authentication_required",
+                            current_ui_language(request),
+                        ),
                     },
                     status=401,
                 )

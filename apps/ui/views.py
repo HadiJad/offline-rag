@@ -2,7 +2,7 @@
 
 The UI is intentionally thin: uploads, extraction, retrieval and grounded QA
 live in their own packages.  This module only translates HTTP requests into
-service/pipeline calls, streams progress and renders the bilingual shell.
+service/pipeline calls, streams progress and renders the trilingual shell.
 """
 
 from __future__ import annotations
@@ -28,7 +28,15 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.documents.models import Document, DocumentChunk
-from apps.documents.services import UploadError, delete_document, register_upload
+from apps.documents.services import (
+    EmptyFileError,
+    FilenameConflictError,
+    UnsupportedFileTypeError,
+    UploadError,
+    UploadTooLargeError,
+    delete_document,
+    register_upload,
+)
 from apps.ingestion.jobs import (
     active_job_for,
     enqueue_ingestion,
@@ -370,12 +378,77 @@ def _is_loopback(request) -> bool:
     return remote in allowed
 
 
+_ONLINE_ERROR_KEYS = {
+    "Provider base URL is required": "errors.online_base_url_required",
+    "Base URL must start with http:// or https://": "errors.online_base_url_scheme",
+    "Base URL must not include credentials": "errors.online_base_url_credentials",
+    "Base URL must not contain a query or fragment": "errors.online_base_url_query",
+    "No online model is selected": "errors.online_model_required",
+    "An online model must be selected": "errors.online_model_required",
+    "Select a model before testing generation": "errors.online_model_required",
+}
+
+
+def _localized_online_message(message: str, language: str, *, error: str = "") -> str:
+    text = str(message or "")
+    key = _ONLINE_ERROR_KEYS.get(text)
+    if key:
+        return translate(key, language)
+    if text == "Connected." or text.startswith("Connected"):
+        if "generation check" in text:
+            return translate("errors.online_connected_check", language)
+        return translate("errors.online_connected", language)
+    if text == "Online LLM is disabled" or text.startswith("Online LLM is disabled"):
+        return translate("errors.online_disabled", language)
+    if text == "Online LLM provider settings are incomplete":
+        return translate("errors.online_not_configured", language)
+    if error in {"unreachable", "connection_failed", "models_failed"} and text:
+        return translate("errors.provider_request_failed", language, detail=text)
+    return text
+
+
+def _localized_online_result(result: dict, language: str) -> dict:
+    payload = dict(result)
+    payload["message"] = _localized_online_message(
+        str(payload.get("message") or ""),
+        language,
+        error=str(payload.get("error") or ""),
+    )
+    return payload
+
+
+def _upload_error_message(exc: UploadError, language: str) -> str:
+    if isinstance(exc, EmptyFileError):
+        return translate("errors.file_empty", language)
+    if isinstance(exc, UploadTooLargeError):
+        return translate("docs.file_too_large", language)
+    if isinstance(exc, UnsupportedFileTypeError):
+        return translate("errors.unsupported_file_type", language)
+    if isinstance(exc, FilenameConflictError):
+        return translate("errors.filename_conflict", language)
+    return translate("errors.upload_failed", language)
+
+
+def _upload_result_message(result, language: str) -> str:
+    if result.created:
+        return translate("docs.message.created", language)
+    if result.replaced:
+        return translate("docs.message.replaced", language)
+    if result.identical:
+        return translate("docs.message.identical", language)
+    if result.renamed:
+        return translate("docs.message.renamed", language)
+    if result.duplicate_content:
+        return translate("docs.message.duplicate", language)
+    return str(getattr(result, "message", "") or "")
+
+
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
 @require_GET
 def home(request):
-    """Bilingual landing page with a local readiness snapshot."""
+    """Trilingual landing page with a local readiness snapshot."""
 
     total = Document.objects.count()
     ready = Document.objects.filter(status=Document.Status.READY).count()
@@ -472,6 +545,7 @@ def _chat_model_payload() -> dict:
 
 @require_http_methods(["GET", "POST"])
 def api_chat_model(request):
+    language = current_ui_language(request)
     if request.method == "GET":
         return JsonResponse({"ok": True, "models": _chat_model_payload()})
 
@@ -483,7 +557,7 @@ def api_chat_model(request):
             {
                 "ok": False,
                 "error": "invalid_request",
-                "message": "Model kind and id are required.",
+                "message": translate("errors.model_kind_required", language),
             },
             status=400,
         )
@@ -496,7 +570,7 @@ def api_chat_model(request):
                 {
                     "ok": False,
                     "error": "invalid_model",
-                    "message": "The selected local model is not available.",
+                    "message": translate("errors.local_model_unavailable", language),
                 },
                 status=400,
             )
@@ -509,7 +583,7 @@ def api_chat_model(request):
                 {
                     "ok": False,
                     "error": "online_unavailable",
-                    "message": "Configure the online provider in Settings first.",
+                    "message": translate("errors.online_provider_first", language),
                 },
                 status=400,
             )
@@ -519,7 +593,7 @@ def api_chat_model(request):
                 {
                     "ok": False,
                     "error": "online_unavailable",
-                    "message": reason,
+                    "message": _localized_online_message(reason, language),
                 },
                 status=400,
             )
@@ -669,11 +743,13 @@ def api_online_llm_test(request):
         model=config["model"],
         timeout=min(config["timeout"], 12.0),
     )
-    return JsonResponse(result)
+    language = current_ui_language(request)
+    return JsonResponse(_localized_online_result(result, language))
 
 
 @require_POST
 def api_online_llm_models(request):
+    language = current_ui_language(request)
     config = _online_request_config(request)
     if not config["base_url"]:
         return JsonResponse(
@@ -681,7 +757,7 @@ def api_online_llm_models(request):
                 "ok": False,
                 "models": [],
                 "error": "invalid_url",
-                "message": "Provider base URL is required",
+                "message": translate("errors.online_base_url_required", language),
             },
             status=400,
         )
@@ -697,7 +773,9 @@ def api_online_llm_models(request):
                 "ok": False,
                 "models": [],
                 "error": "models_failed",
-                "message": str(exc),
+                "message": _localized_online_message(
+                    str(exc), language, error="models_failed"
+                ),
             },
             status=400,
         )
@@ -706,6 +784,7 @@ def api_online_llm_models(request):
 
 @require_GET
 def api_online_llm_status(request):
+    language = current_ui_language(request)
     config = online_config_from_settings(django_settings)
     payload = {
         "ok": True,
@@ -718,11 +797,11 @@ def api_online_llm_status(request):
         "message": "",
     }
     if not config["enabled"]:
-        payload["message"] = "Online LLM is disabled"
+        payload["message"] = translate("errors.online_disabled", language)
         return JsonResponse(payload)
     if not config["base_url"] or not config["model"]:
         payload["error"] = "not_configured"
-        payload["message"] = "Online LLM provider settings are incomplete"
+        payload["message"] = translate("errors.online_not_configured", language)
         return JsonResponse(payload)
     payload["configured"] = True
     result = test_online_connection(
@@ -732,9 +811,10 @@ def api_online_llm_status(request):
         model=config["model"],
         timeout=min(max(5.0, config["timeout"]), 8.0),
     )
-    payload["connected"] = bool(result.get("ok"))
-    payload["error"] = str(result.get("error") or "")
-    payload["message"] = str(result.get("message") or "")
+    localized = _localized_online_result(result, language)
+    payload["connected"] = bool(localized.get("ok"))
+    payload["error"] = str(localized.get("error") or "")
+    payload["message"] = str(localized.get("message") or "")
     return JsonResponse(payload)
 
 
@@ -747,7 +827,16 @@ def stopped(request):
 def set_language(request):
     requested = str(request.POST.get("language") or "").strip().lower()
     if requested not in SUPPORTED_UI_LANGUAGES:
-        return JsonResponse({"ok": False, "error": "invalid_language"}, status=400)
+        return JsonResponse(
+            {
+                "ok": False,
+                "error": "invalid_language",
+                "message": translate(
+                    "errors.invalid_language", current_ui_language(request)
+                ),
+            },
+            status=400,
+        )
     target = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/"
     allowed_hosts = {request.get_host()}
     if not url_has_allowed_host_and_scheme(
@@ -842,19 +931,27 @@ def api_document_report(request, document_id: int):
 
 @require_POST
 def api_document_upload(request):
+    language = current_ui_language(request)
     files = request.FILES.getlist("files") or request.FILES.getlist("file")
     if not files:
         return JsonResponse(
-            {"ok": False, "error": "upload_none", "message": "No file was uploaded."},
+            {
+                "ok": False,
+                "error": "upload_none",
+                "message": translate("errors.upload_none", language),
+            },
             status=400,
         )
     if len(files) > 50:
         return JsonResponse(
-            {"ok": False, "error": "too_many_files", "message": "Too many files."},
+            {
+                "ok": False,
+                "error": "too_many_files",
+                "message": translate("errors.too_many_files", language),
+            },
             status=400,
         )
     rename_existing = _as_bool(request.POST.get("rename_existing"))
-    language = current_ui_language(request)
     results: list[dict] = []
     errors: list[dict] = []
     created = replaced = 0
@@ -884,7 +981,7 @@ def api_document_upload(request):
                     "identical": result.identical,
                     "duplicate_content": result.duplicate_content,
                     "renamed": result.renamed,
-                    "message": result.message,
+                    "message": _upload_result_message(result, language),
                     "document": document_payload(
                         document, job=job, language=language
                     ),
@@ -897,17 +994,17 @@ def api_document_upload(request):
                     "ok": False,
                     "filename": getattr(uploaded, "name", "upload"),
                     "error": type(exc).__name__,
-                    "message": str(exc),
+                    "message": _upload_error_message(exc, language),
                 }
             )
-        except Exception as exc:  # noqa: BLE001 - one bad file must not abort the batch
+        except Exception:  # noqa: BLE001 - one bad file must not abort the batch
             logger.exception("Upload failed for %s", getattr(uploaded, "name", "upload"))
             errors.append(
                 {
                     "ok": False,
                     "filename": getattr(uploaded, "name", "upload"),
                     "error": "upload_failed",
-                    "message": str(exc),
+                    "message": translate("errors.upload_failed", language),
                 }
             )
     status = 201 if created or replaced else (200 if results else 400)
@@ -925,6 +1022,7 @@ def api_document_upload(request):
 
 @require_POST
 def api_document_delete(request, document_id: int):
+    language = current_ui_language(request)
     document = get_object_or_404(Document, pk=document_id)
     active = active_job_for(document)
     if active is not None and active.status == IngestionJob.Status.RUNNING:
@@ -932,7 +1030,7 @@ def api_document_delete(request, document_id: int):
             {
                 "ok": False,
                 "error": "document_running",
-                "message": "Wait for the running ingestion job before deleting.",
+                "message": translate("errors.document_running_delete", language),
             },
             status=409,
         )
@@ -943,6 +1041,7 @@ def api_document_delete(request, document_id: int):
 
 @require_POST
 def api_document_reindex(request, document_id: int):
+    language = current_ui_language(request)
     document = get_object_or_404(Document, pk=document_id)
     active = active_job_for(document)
     if active is not None and active.status == IngestionJob.Status.RUNNING:
@@ -950,7 +1049,7 @@ def api_document_reindex(request, document_id: int):
             {
                 "ok": False,
                 "error": "document_running",
-                "message": "Wait for the running ingestion job before re-indexing.",
+                "message": translate("errors.document_running_reindex", language),
             },
             status=409,
         )
@@ -965,6 +1064,7 @@ def api_document_reindex(request, document_id: int):
 
 @require_POST
 def api_document_retry(request, document_id: int):
+    language = current_ui_language(request)
     document = get_object_or_404(Document, pk=document_id)
     active = active_job_for(document)
     if active is not None and active.status == IngestionJob.Status.RUNNING:
@@ -972,7 +1072,7 @@ def api_document_retry(request, document_id: int):
             {
                 "ok": False,
                 "error": "document_running",
-                "message": "The current ingestion job is still running.",
+                "message": translate("errors.document_running_retry", language),
             },
             status=409,
         )
@@ -1021,10 +1121,15 @@ def _quote_span(text: str, quote: str) -> tuple[int, int] | None:
 
 @require_GET
 def api_document_chunk(request, document_id: int, chunk_id: int):
+    language = current_ui_language(request)
     chunk = DocumentChunk.objects.filter(pk=chunk_id, document_id=document_id).first()
     if chunk is None:
         return JsonResponse(
-            {"ok": False, "error": "chunk_not_found", "message": "Passage not found."},
+            {
+                "ok": False,
+                "error": "chunk_not_found",
+                "message": translate("errors.chunk_not_found", language),
+            },
             status=404,
         )
     quote = str(request.GET.get("quote") or "")[:MAX_QUOTE_CHARS]
@@ -1055,26 +1160,31 @@ def api_document_chunk(request, document_id: int, chunk_id: int):
 # ---------------------------------------------------------------------------
 # Chat API
 # ---------------------------------------------------------------------------
-def _chat_input_response(error: ChatRequestError):
+def _chat_input_response(error: ChatRequestError, language: str):
     return JsonResponse(
-        {"ok": False, "error": error.code, "message": str(error)},
+        {
+            "ok": False,
+            "error": error.code,
+            "message": translate(f"errors.{error.code}", language),
+        },
         status=400,
     )
 
 
 @require_POST
 def api_chat_ask(request):
+    language = current_ui_language(request)
     try:
         chat_request = _parse_chat_request(request)
     except ChatRequestError as exc:
-        return _chat_input_response(exc)
+        return _chat_input_response(exc, language)
     started = _begin_generation(chat_request.generation_id)
     if started is None:
         return JsonResponse(
             {
                 "ok": False,
                 "error": "generation_in_progress",
-                "message": "Another answer is being generated.",
+                "message": translate("errors.generation_busy", language),
             },
             status=409,
         )
@@ -1088,6 +1198,7 @@ def api_chat_ask(request):
             direct_confirmed=chat_request.direct_confirmed,
             persist=chat_request.persist,
             cancellation=token,
+            ui_language=language,
         )
         conversation = chat_request.conversation
         if conversation is not None and conversation.pk:
@@ -1111,7 +1222,7 @@ def api_chat_ask(request):
             {
                 "ok": False,
                 "error": "generation_failed",
-                "message": "The answer could not be generated.",
+                "message": translate("errors.generation_failed", language),
             },
             status=500,
         )
@@ -1121,17 +1232,18 @@ def api_chat_ask(request):
 
 @require_POST
 def api_chat_stream(request):
+    language = current_ui_language(request)
     try:
         chat_request = _parse_chat_request(request)
     except ChatRequestError as exc:
-        return _chat_input_response(exc)
+        return _chat_input_response(exc, language)
     started = _begin_generation(chat_request.generation_id)
     if started is None:
         return JsonResponse(
             {
                 "ok": False,
                 "error": "generation_in_progress",
-                "message": "Another answer is being generated.",
+                "message": translate("errors.generation_busy", language),
             },
             status=409,
         )
@@ -1160,6 +1272,7 @@ def api_chat_stream(request):
                 direct_confirmed=chat_request.direct_confirmed,
                 persist=chat_request.persist,
                 cancellation=token,
+                ui_language=language,
             ):
                 kind = str(event.get("type") or "message")
                 if kind == "result":
@@ -1180,7 +1293,7 @@ def api_chat_stream(request):
                 "error",
                 {
                     "error": "generation_failed",
-                    "message": "The answer could not be generated.",
+                    "message": translate("errors.generation_failed", language),
                 },
             )
         finally:
@@ -1199,11 +1312,17 @@ def api_chat_stream(request):
 
 @require_POST
 def api_chat_stop(request):
+    language = current_ui_language(request)
     data = _payload(request)
     generation_id = str(data.get("generation_id") or "").strip()
     if not generation_id:
         return JsonResponse(
-            {"ok": False, "error": "generation_id_required"}, status=400
+            {
+                "ok": False,
+                "error": "generation_id_required",
+                "message": translate("errors.generation_id_required", language),
+            },
+            status=400,
         )
     cancelled = _cancel_generation(generation_id)
     return JsonResponse(

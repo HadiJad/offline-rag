@@ -499,14 +499,19 @@
     const content = api.element("div", "direct-confirm");
     content.appendChild(api.element("p", "direct-confirm-intro", api.t("chat.direct_confirm_intro")));
     const messagesByLanguage = confirmation.messages || {};
-    ["fa", "en"].forEach(function (language) {
-      const text = messagesByLanguage[language];
-      if (!text) return;
-      const paragraph = api.element("p", "direct-confirm-text", text);
-      paragraph.lang = language;
-      paragraph.dir = language === "fa" ? "rtl" : "ltr";
+    const messageLanguage =
+      messagesByLanguage[api.lang] ? api.lang : (messagesByLanguage.en ? "en" : "");
+    if (messageLanguage) {
+      const paragraph = api.element(
+        "p",
+        "direct-confirm-text",
+        messagesByLanguage[messageLanguage]
+      );
+      paragraph.lang = messageLanguage;
+      paragraph.dir =
+        messageLanguage === "fa" || messageLanguage === "ar" ? "rtl" : "ltr";
       content.appendChild(paragraph);
-    });
+    }
     const labels = confirmation.confirm_label || {};
     const cancelLabels = confirmation.cancel_label || {};
     return api.confirm("", {

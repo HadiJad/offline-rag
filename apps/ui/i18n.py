@@ -1,4 +1,4 @@
-"""Small dependency-free bilingual UI dictionary (English / Persian).
+"""Small dependency-free trilingual UI dictionary (English / Persian / Arabic).
 
 Django's gettext is a fine fit for a larger application, but this project has
 no compiled locale files and no build step (D-009).  A flat, reviewed dictionary
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-SUPPORTED_UI_LANGUAGES = ("en", "fa")
+SUPPORTED_UI_LANGUAGES = ("en", "fa", "ar")
 DEFAULT_UI_LANGUAGE = "en"
 
 _EN: dict[str, str] = {
@@ -29,6 +29,7 @@ _EN: dict[str, str] = {
     "theme.aria": "Change colour theme",
     "lang.en": "English",
     "lang.fa": "فارسی",
+    "lang.ar": "العربية",
     "lang.switch": "Interface language",
     "common.cancel": "Cancel",
     "common.close": "Close",
@@ -423,6 +424,42 @@ _EN: dict[str, str] = {
         "Another answer is being generated. Wait for it to finish or stop it first."
     ),
     "errors.invalid_language": "Unsupported interface language.",
+    "errors.invalid_request": "The request is invalid.",
+    "errors.invalid_scope": "The document scope is invalid.",
+    "errors.invalid_document_ids": "The document IDs are invalid.",
+    "errors.invalid_conversation": "The conversation ID is invalid.",
+    "errors.conversation_not_found": "The conversation was not found.",
+    "errors.question_too_long": "The question is too long.",
+    "errors.too_many_files": "Too many files were uploaded.",
+    "errors.document_running_delete": (
+        "Wait for the running ingestion job before deleting."
+    ),
+    "errors.document_running_reindex": (
+        "Wait for the running ingestion job before re-indexing."
+    ),
+    "errors.document_running_retry": "The current ingestion job is still running.",
+    "errors.chunk_not_found": "Passage not found.",
+    "errors.model_kind_required": "Model kind and id are required.",
+    "errors.local_model_unavailable": "The selected local model is not available.",
+    "errors.online_provider_first": "Configure the online provider in Settings first.",
+    "errors.online_base_url_required": "Provider base URL is required.",
+    "errors.online_base_url_scheme": "Base URL must start with http:// or https://.",
+    "errors.online_base_url_credentials": "Base URL must not include credentials.",
+    "errors.online_base_url_query": "Base URL must not contain a query or fragment.",
+    "errors.online_model_required": "No online model is selected.",
+    "errors.generation_failed": "The answer could not be generated.",
+    "errors.generation_id_required": "A generation ID is required.",
+    "errors.authentication_required": "Authentication required.",
+    "errors.session_expired": "Your session expired. Please sign in again.",
+    "errors.file_empty": "The uploaded file is empty.",
+    "errors.unsupported_file_type": "This file type is not allowed.",
+    "errors.filename_conflict": "The filename already belongs to another document.",
+    "errors.upload_failed": "The file could not be uploaded.",
+    "errors.provider_request_failed": "The online provider request failed: {detail}",
+    "errors.online_disabled": "Online LLM is disabled.",
+    "errors.online_not_configured": "Online LLM provider settings are incomplete.",
+    "errors.online_connected": "Connected.",
+    "errors.online_connected_check": "Connected (generation check succeeded).",
     "errors.not_local": "The Exit action is only available from this computer.",
     "errors.no_pid": "No supervisor PID file was found. Start the app with run.sh.",
     "errors.invalid_pid": "The supervisor PID file is invalid.",
@@ -525,6 +562,7 @@ _FA: dict[str, str] = {
     "theme.aria": "تغییر پوستهٔ رنگی",
     "lang.en": "English",
     "lang.fa": "فارسی",
+    "lang.ar": "العربية",
     "lang.switch": "زبان رابط",
     "common.cancel": "انصراف",
     "common.close": "بستن",
@@ -917,6 +955,42 @@ _FA: dict[str, str] = {
         "پاسخ دیگری در حال تولید است. تا پایان آن صبر کنید یا نخست آن را متوقف کنید."
     ),
     "errors.invalid_language": "زبان رابط پشتیبانی نمی‌شود.",
+    "errors.invalid_request": "درخواست نامعتبر است.",
+    "errors.invalid_scope": "دامنهٔ اسناد نامعتبر است.",
+    "errors.invalid_document_ids": "شناسه‌های سند نامعتبر است.",
+    "errors.invalid_conversation": "شناسهٔ گفتگو نامعتبر است.",
+    "errors.conversation_not_found": "گفتگو پیدا نشد.",
+    "errors.question_too_long": "پرسش بیش از حد طولانی است.",
+    "errors.too_many_files": "تعداد فایل‌های بارگذاری‌شده بیش از حد است.",
+    "errors.document_running_delete": (
+        "پیش از حذف، منتظر پایان کار دریافت در حال اجرا بمانید."
+    ),
+    "errors.document_running_reindex": (
+        "پیش از نمایه‌سازی دوباره، منتظر پایان کار دریافت در حال اجرا بمانید."
+    ),
+    "errors.document_running_retry": "کار دریافت کنونی هنوز در حال اجراست.",
+    "errors.chunk_not_found": "قطعه پیدا نشد.",
+    "errors.model_kind_required": "نوع و شناسهٔ مدل لازم است.",
+    "errors.local_model_unavailable": "مدل محلی انتخاب‌شده در دسترس نیست.",
+    "errors.online_provider_first": "ابتدا ارائه‌دهندهٔ آنلاین را در تنظیمات پیکربندی کنید.",
+    "errors.online_base_url_required": "نشانی پایهٔ ارائه‌دهنده لازم است.",
+    "errors.online_base_url_scheme": "نشانی پایه باید با http:// یا https:// شروع شود.",
+    "errors.online_base_url_credentials": "نشانی پایه نباید اطلاعات ورود داشته باشد.",
+    "errors.online_base_url_query": "نشانی پایه نباید query یا fragment داشته باشد.",
+    "errors.online_model_required": "هیچ مدل آنلاینی انتخاب نشده است.",
+    "errors.generation_failed": "پاسخ تولید نشد.",
+    "errors.generation_id_required": "شناسهٔ تولید لازم است.",
+    "errors.authentication_required": "احراز هویت لازم است.",
+    "errors.session_expired": "نشست شما منقضی شد. لطفاً دوباره وارد شوید.",
+    "errors.file_empty": "فایل بارگذاری‌شده خالی است.",
+    "errors.unsupported_file_type": "این نوع فایل مجاز نیست.",
+    "errors.filename_conflict": "این نام فایل از قبل به سند دیگری تعلق دارد.",
+    "errors.upload_failed": "بارگذاری فایل ممکن نشد.",
+    "errors.provider_request_failed": "درخواست ارائه‌دهندهٔ آنلاین ناموفق بود: {detail}",
+    "errors.online_disabled": "LLM آنلاین غیرفعال است.",
+    "errors.online_not_configured": "تنظیمات ارائه‌دهندهٔ LLM آنلاین ناقص است.",
+    "errors.online_connected": "متصل شد.",
+    "errors.online_connected_check": "متصل شد (بررسی تولید پاسخ موفق بود).",
     "errors.not_local": "خروج فقط از همین رایانه ممکن است.",
     "errors.no_pid": "فایل PID ناظر پیدا نشد. برنامه را با run.sh اجرا کنید.",
     "errors.invalid_pid": "فایل PID ناظر نامعتبر است.",
@@ -1004,12 +1078,554 @@ _FA: dict[str, str] = {
     "picker.clear_value": "پاک کردن مقدار",
 }
 
-TRANSLATIONS: dict[str, dict[str, str]] = {
-    key: {"en": value, "fa": _FA.get(key, value)} for key, value in _EN.items()
+_AR: dict[str, str] = {
+    "app.name": "الأسئلة والأجوبة للمستندات دون اتصال",
+    "app.tagline": "إجابات خاصة موثّقة من مستنداتك",
+    "nav.skip": "انتقل إلى المحتوى",
+    "nav.chat": "الدردشة",
+    "nav.documents": "المستندات",
+    "nav.settings": "الإعدادات",
+    "nav.exit": "خروج",
+    "nav.theme": "المظهر",
+    "theme.auto": "المظهر: النظام",
+    "theme.light": "المظهر: فاتح",
+    "theme.dark": "المظهر: داكن",
+    "theme.aria": "تغيير مظهر الألوان",
+    "lang.en": "English",
+    "lang.fa": "فارسی",
+    "lang.ar": "العربية",
+    "lang.switch": "لغة الواجهة",
+    "common.cancel": "إلغاء",
+    "common.close": "إغلاق",
+    "common.save": "حفظ",
+    "common.reset": "إعادة تعيين",
+    "common.reset_defaults": "استعادة الإعدادات الافتراضية",
+    "common.delete": "حذف",
+    "common.retry": "إعادة المحاولة",
+    "common.reindex": "إعادة الفهرسة",
+    "common.report": "تقرير",
+    "common.copy": "نسخ",
+    "common.copied": "تم النسخ",
+    "common.loading": "جارٍ التحميل…",
+    "common.error": "خطأ",
+    "common.all": "الكل",
+    "common.none": "لا شيء",
+    "common.selected": "المحدّد",
+    "common.documents": "مستندات",
+    "common.document": "مستند",
+    "common.page": "صفحة",
+    "common.pages": "صفحات",
+    "common.chunks": "مقاطع",
+    "common.ocr_pages": "صفحات OCR",
+    "common.language": "اللغة",
+    "common.size": "الحجم",
+    "common.created": "تاريخ الإنشاء",
+    "common.actions": "الإجراءات",
+    "common.status": "الحالة",
+    "common.details": "التفاصيل",
+    "common.not_available": "غير متاح",
+    "common.on": "تشغيل",
+    "common.off": "إيقاف",
+    "common.yes": "نعم",
+    "common.no": "لا",
+    "common.back": "رجوع",
+    "common.refresh": "تحديث",
+    "common.unknown": "غير معروف",
+    "common.ready": "جاهز",
+    "common.processing": "قيد المعالجة",
+    "common.failed": "فشل",
+    "common.na": "غير متاح",
+    "common.seconds": "ث",
+    "common.minutes": "د",
+    "common.eta": "بقي نحو {seconds} ثانية",
+    "common.confirm_delete_document": (
+        "حذف «{name}»؟ سيُحذف الملف والمقاطع ومدخلات الفهرس الخاصة به."
+    ),
+    "common.confirm_delete_conversation": (
+        "حذف هذه المحادثة وجميع أسئلتها وأجوبتها؟"
+    ),
+    "footer.offline": "يعمل دون اتصال بالكامل · محلي 100%",
+    "footer.privacy": "بلا سحابة، بلا تتبع، بلا أصول خارجية",
+    "home.title": "اسأل مستنداتك واحصل على إجابات موثّقة.",
+    "home.lead": (
+        "تبقى المستندات الفارسية والعربية والإنجليزية على هذا الجهاز. "
+        "يُتحقّق من كل إجابة مقابل المقاطع المحددة وتُربط بالنص الأصلي."
+    ),
+    "home.lead_alt": (
+        "اسأل مستنداتك باللغات الفارسية والعربية والإنجليزية واحصل على إجابات موثّقة. "
+        "كل شيء يعمل على هذا الجهاز من دون سحابة أو تتبع."
+    ),
+    "home.start_chat": "ابدأ محادثة",
+    "home.manage_documents": "إدارة المستندات",
+    "home.offline_title": "دون اتصال بالتصميم",
+    "home.offline_text": (
+        "النموذج اللغوي والتضمينات وOCR والخطوط كلها محلية. يستمع الخادم إلى "
+        "loopback فقط."
+    ),
+    "home.citations_title": "دليل أو رفض",
+    "home.citations_text": (
+        "يجب أن تستشهد الإجابات بالدليل المحدد حرفيًا. تُحجب الإجابات غير المدعومة "
+        "بدلًا من تخمينها."
+    ),
+    "home.languages_title": "الفارسية والعربية والإنجليزية",
+    "home.languages_text": (
+        "تُوحَّد الحركات وZWNJ والياء والكاف الفارسية/العربية وأشكال الأرقام من أجل "
+        "البحث دون تغيير الأصل المقتبس."
+    ),
+    "home.status_title": "الحالة المحلية",
+    "home.llm_ready": "النموذج اللغوي جاهز",
+    "home.llm_unavailable": "النموذج اللغوي غير متاح",
+    "home.docs_ready": "{ready} من {total} مستندات جاهزة",
+    "home.open_settings": "افتح الإعدادات",
+    "docs.title": "المستندات",
+    "docs.lead": (
+        "ارفع الملفات وتابع تقدّم الاستخراج والفهرسة واختر المستندات التي تبحث فيها "
+        "الدردشة."
+    ),
+    "docs.upload_title": "إضافة مستندات",
+    "docs.upload_hint": "أفلت الملفات هنا أو اخترها من هذا الكمبيوتر.",
+    "docs.upload_browse": "اختر الملفات",
+    "docs.upload_drop": "أفلت للرفع",
+    "docs.uploading": "جارٍ الرفع…",
+    "docs.upload_progress": "الرفع {percent}%",
+    "docs.upload_done": "اكتمل الرفع",
+    "docs.upload_failed": "فشل الرفع",
+    "docs.upload_none": "اختر ملفًا واحدًا على الأقل.",
+    "docs.upload_types": "PDF وOffice وEPUB وHTML وCSV ونص وصور",
+    "docs.list_title": "مكتبتك",
+    "docs.empty": "لا توجد مستندات بعد.",
+    "docs.empty_hint": "ارفع ملف PDF أو Word أو نصًا أو صورة للبدء.",
+    "docs.scope_title": "نطاق الدردشة",
+    "docs.scope_help": (
+        "اختر ما تبحث فيه الدردشة. عدم اختيار أي مستند يفعّل وضع النموذج المباشر "
+        "غير المستند إلى المستندات."
+    ),
+    "docs.scope_all": "كل المستندات الجاهزة",
+    "docs.scope_selected": "المستندات المحددة فقط",
+    "docs.scope_selected_help": "فعّل مستندًا جاهزًا واحدًا أو أكثر أدناه للبحث والدردشة.",
+    "docs.scope_none": "بلا مستندات (النموذج المباشر)",
+    "docs.scope_summary_all": "كل المستندات الجاهزة ({count})",
+    "docs.scope_summary_selected": "{count} مستندات محددة",
+    "docs.scope_summary_none": "بلا مستندات — معرفة النموذج فقط",
+    "docs.scope_enable_document": "تفعيل للبحث والدردشة",
+    "docs.scope_disable_document": "تعطيل للبحث والدردشة",
+    "docs.scope_enabled": "مفعّل للبحث والدردشة",
+    "docs.scope_disabled": "معطّل للبحث والدردشة",
+    "docs.scope_on": "مفعّل",
+    "docs.scope_off": "معطّل",
+    "docs.ready_only_hint": "المستندات الجاهزة فقط يمكنها الإجابة عن الأسئلة.",
+    "docs.report_title": "تقرير الاستخراج",
+    "docs.report_empty": "لا يتوفر تقرير استخراج بعد.",
+    "docs.delete_confirm": "حذف «{name}»؟",
+    "docs.retrieval_mode": "الاسترجاع",
+    "docs.ocr": "OCR",
+    "docs.ocr_summary": "{pages} صفحات · الثقة {confidence}",
+    "docs.pages_chunks": "{pages} صفحات · {chunks} مقاطع",
+    "docs.uploaded_at": "تاريخ الرفع",
+    "docs.indexed_at": "تاريخ الفهرسة",
+    "docs.no_report": "بلا تقرير",
+    "docs.chat_with_selected": "ابدأ الدردشة",
+    "docs.refresh": "تحديث",
+    "docs.scope_saved": "تم حفظ النطاق",
+    "docs.polling": "تحديث التقدّم المباشر…",
+    "docs.file_too_large": "حجم هذا الملف أكبر من الحد المسموح.",
+    "docs.status.uploaded": "تم الرفع",
+    "docs.status.queued": "قيد الانتظار",
+    "docs.status.extracting": "استخراج النص",
+    "docs.status.ocr": "تشغيل OCR",
+    "docs.status.chunking": "التقطيع",
+    "docs.status.embedding": "إنشاء التضمينات",
+    "docs.status.indexing": "بناء الفهرس",
+    "docs.status.ready": "جاهز",
+    "docs.status.failed": "فشل",
+    "docs.message.created": "تم الرفع",
+    "docs.message.replaced": "استُبدلت النسخة السابقة",
+    "docs.message.identical": "الملف مطابق؛ لم يتغير شيء",
+    "docs.message.duplicate": "هذا المحتوى موجود مسبقًا",
+    "docs.message.renamed": "أُعيدت تسمية المحتوى الموجود",
+    "chat.title": "الدردشة",
+    "chat.new": "محادثة جديدة",
+    "chat.conversations": "المحادثات",
+    "chat.no_conversations": "لا توجد محادثات بعد.",
+    "chat.scope_title": "نطاق البحث",
+    "chat.scope_help": "لا يُبحث إلا في المستندات الجاهزة المحددة.",
+    "chat.scope_indicator_all": "البحث في كل المستندات الجاهزة",
+    "chat.scope_indicator_selected": "البحث في {count} مستندات محددة",
+    "chat.scope_indicator_none": "لم تُحدد مستندات — وضع النموذج المباشر",
+    "chat.scope_indicator_loading": "جارٍ تحميل المستندات…",
+    "chat.placeholder": "اسأل سؤالًا عن مستنداتك…",
+    "chat.model_label": "النموذج",
+    "chat.local_models_group": "النماذج المحلية",
+    "chat.online_models_group": "النماذج عبر الإنترنت",
+    "chat.model_none": "لا يتوفر نموذج",
+    "chat.model_connecting": "جارٍ التحقق من الاتصال…",
+    "chat.model_connected": "متصل",
+    "chat.model_disconnected": "غير متصل",
+    "chat.model_saving": "جارٍ تبديل النموذج…",
+    "chat.model_save_failed": "تعذّر تبديل النموذج.",
+    "chat.send": "إرسال",
+    "chat.stop": "إيقاف",
+    "chat.stopping": "جارٍ الإيقاف…",
+    "chat.regenerate": "إعادة التوليد",
+    "chat.copy": "نسخ الإجابة",
+    "chat.copy_question": "نسخ السؤال",
+    "chat.copy_sources": "نسخ المصادر",
+    "chat.thinking": "جارٍ البحث والتحقق من الأدلة…",
+    "chat.generating": "جارٍ توليد إجابة موثّقة…",
+    "chat.empty_title": "اطرح سؤالك الأول",
+    "chat.empty_text": (
+        "اختر المستندات من الجانب ثم اسأل بالفارسية أو العربية أو الإنجليزية. "
+        "ستتضمن كل إجابة واقعية اقتباسات قابلة للتحقق أو رفضًا صريحًا."
+    ),
+    "chat.you": "أنت",
+    "chat.assistant": "المساعد",
+    "chat.verified": "اقتباسات متحقق منها",
+    "chat.unverified": "غير متحقق منها",
+    "chat.grounded": "مستند إلى المستندات",
+    "chat.ungrounded": "أجاب النموذج دون مستندات",
+    "chat.exam": "أُجيب من مخزن الإجابات",
+    "chat.direct": "النموذج المباشر",
+    "chat.confidence": "الثقة",
+    "chat.confidence_high": "عالية",
+    "chat.confidence_medium": "متوسطة",
+    "chat.confidence_low": "منخفضة",
+    "chat.sources": "المصادر",
+    "chat.sources_expand": "عرض تفاصيل المصادر",
+    "chat.no_sources": "لا توجد مصادر لهذه الإجابة.",
+    "chat.source": "المصدر",
+    "chat.open_source": "فتح المقطع الأصلي",
+    "chat.source_missing": "لم يعد المقطع الأصلي متاحًا.",
+    "chat.refused": "لم تُجب",
+    "chat.cancelled": "أُوقف التوليد",
+    "chat.error": "تعذّرت الإجابة",
+    "chat.confirmation_required": "التأكيد مطلوب",
+    "chat.direct_confirm_title": "الإجابة دون مستندات؟",
+    "chat.direct_confirm_intro": (
+        "لم تحدد أي مستندات. يمكن للنموذج الإجابة من معرفته العامة، لكن النتيجة لن "
+        "تكون مستندة إلى ملفاتك."
+    ),
+    "chat.direct_confirm_ok": "المتابعة دون مستندات",
+    "chat.direct_confirm_cancel": "دعني أختار مستندات",
+    "chat.direct_ungrounded_notice": (
+        "لم تُعثر على هذه الإجابة في مستنداتك وولّدها النموذج."
+    ),
+    "chat.exam_notice": "طابق هذا السؤال بنك الأسئلة المخزّن.",
+    "chat.stop_requested": "جارٍ إيقاف التوليد…",
+    "chat.network_error": "تعذّر الوصول إلى الخادم المحلي.",
+    "chat.generation_in_progress": (
+        "تجري إجابة أخرى الآن. انتظر انتهاءها أو أوقفها أولًا."
+    ),
+    "chat.no_documents": "لم تُحدد أي مستندات.",
+    "chat.send_failed": "تعذّر إرسال السؤال.",
+    "chat.conversation_deleted": "حُذفت المحادثة.",
+    "chat.sources_for_answer": "مصادر هذه الإجابة",
+    "chat.source_page": "صفحة {page}",
+    "chat.source_section": "القسم",
+    "chat.source_quote": "اقتباس متحقق منه",
+    "chat.source_full": "فتح المقطع الكامل",
+    "chat.source_verified": "تم التحقق من الاقتباس",
+    "chat.answer_key": "مفتاح الإجابة",
+    "chat.match": "التطابق",
+    "chat.scope_changed": "تغيّر النطاق",
+    "chat.delete_confirm": "حذف هذه المحادثة؟",
+    "chat.retry_failed": "تعذّرت إعادة السؤال.",
+    "source.title": "المقطع الأصلي",
+    "source.close": "إغلاق",
+    "source.page": "صفحة {page}",
+    "source.section": "القسم: {section}",
+    "source.quote": "الاقتباس المستشهد به",
+    "source.full_text": "المقطع الكامل",
+    "source.copy_quote": "نسخ الاقتباس المستشهد به",
+    "source.copy_full_text": "نسخ المقطع الكامل",
+    "source.verified_quote": "النص المميّز هو الاقتباس المتحقق منه بالضبط.",
+    "source.unverified_quote": "تعذّر العثور على الاقتباس في هذا المقطع.",
+    "source.document_missing": "حُذف المستند المصدر.",
+    "source.loading": "جارٍ تحميل المقطع…",
+    "settings.title": "الإعدادات",
+    "settings.lead": (
+        "إعدادات افتراضية آمنة للنموذج المحلي والاسترجاع وOCR والتقطيع. تُحفظ "
+        "التغييرات محليًا وتُطبّق على الطلبات والوظائف الجديدة."
+    ),
+    "settings.saved": "تم حفظ الإعدادات.",
+    "settings.reset_done": "أُعيدت الإعدادات إلى الإعدادات الافتراضية للبيئة.",
+    "settings.restart_hint": (
+        "قد يؤدي تغيير ملف تعريف النموذج اللغوي إلى إعادة تحميل النموذج المحلي في "
+        "الطلب التالي."
+    ),
+    "settings.current": "الحالي",
+    "settings.default": "الافتراضي",
+    "settings.overridden": "تم تغييره",
+    "settings.unsaved": "تغييرات غير محفوظة",
+    "settings.save": "حفظ الإعدادات",
+    "settings.reset_all": "استعادة الإعدادات الافتراضية",
+    "settings.reset_confirm": "تجاهل كل تغييرات صفحة الإعدادات واستعادة الإعدادات الافتراضية؟",
+    "settings.danger_note": (
+        "تُختار ملفات النماذج المحلية فقط من مجلد models. تُخزَّن بيانات اعتماد "
+        "مزوّد الخدمة عبر الإنترنت في ملف إعدادات محلي مخصص للمالك ولا تُعرض مرة "
+        "أخرى؛ يبقى التطبيق دون اتصال ما لم تفعّل مزوّد خدمة عبر الإنترنت صراحةً."
+    ),
+    "settings.groups.llm": "النموذج اللغوي",
+    "settings.groups.online": "مزوّد LLM عبر الإنترنت",
+    "settings.groups.retrieval": "الاسترجاع والرفض",
+    "settings.groups.qa": "الإجابة المستندة",
+    "settings.groups.ocr": "OCR وPDF",
+    "settings.groups.chunking": "التقطيع",
+    "settings.llm_status": "جاهزية النموذج",
+    "settings.llm_ready": "جاهز",
+    "settings.llm_unavailable": "غير متاح",
+    "settings.models_title": "اختيار النموذج",
+    "settings.models_lead": (
+        "اختر أحد نماذج GGUF المحلية أو نموذجًا من مزوّد الخدمة المتصل عبر الإنترنت."
+    ),
+    "settings.local_models": "النموذج المحلي",
+    "settings.local_model_default": "الافتراضي (ملف التعريف / البيئة)",
+    "settings.local_model_empty": "لم تُعثر على نماذج GGUF محلية",
+    "settings.online_models": "النموذج عبر الإنترنت",
+    "settings.online_model_placeholder": "اختر نموذجًا أو اكتب معرّفه",
+    "settings.models_not_loaded": "حمّل النماذج للاختيار…",
+    "settings.models_choose": "اختر نموذجًا…",
+    "settings.models_empty": "لا توجد نماذج متاحة",
+    "settings.models_loaded": "تم تحميل النماذج.",
+    "settings.models_failed": "تعذّر تحميل قائمة النماذج.",
+    "settings.fetch_models": "تحميل النماذج",
+    "settings.test_connection": "اختبار الاتصال",
+    "settings.online_connection_title": "اتصال LLM عبر الإنترنت",
+    "settings.online_connection_help": (
+        "لا يحفظ شيئًا بنفسه؛ احفظ الإعدادات بعد اختبار ناجح. يُخزَّن مفتاح API "
+        "فقط في ملف الإعدادات المحلي المخصص للمالك."
+    ),
+    "settings.online_checking": "جارٍ التحقق من الاتصال عبر الإنترنت…",
+    "settings.online_testing": "جارٍ اختبار الاتصال…",
+    "settings.online_connected": "LLM عبر الإنترنت متصل",
+    "settings.online_disconnected": "LLM عبر الإنترنت غير متصل",
+    "settings.online_disabled": "LLM عبر الإنترنت معطّل (النموذج المحلي)",
+    "settings.online_not_configured": "LLM عبر الإنترنت غير مُعدّ",
+    "settings.key_configured": "مُعدّ",
+    "settings.key_not_configured": "غير مُعدّ",
+    "settings.key_placeholder": "أدخل مفتاح API (إن لزم)",
+    "settings.key_configured_placeholder": "المفتاح محفوظ — اتركه فارغًا للإبقاء عليه",
+    "pref.llm_profile.label": "ملف تعريف النموذج",
+    "pref.llm_profile.help": "small يناسب الأجهزة ذات الذاكرة المحدودة؛ medium/large يحسّنان الجودة.",
+    "pref.llm_context.label": "حجم السياق (رموز)",
+    "pref.llm_context.help": "إجمالي نافذة السياق المخصصة للمطالبات والأجوبة.",
+    "pref.llm_max_tokens.label": "ميزانية الإجابة (رموز)",
+    "pref.llm_max_tokens.help": "أقصى عدد رموز مولّدة لكل إجابة.",
+    "pref.llm_threads.label": "خيوط المعالج",
+    "pref.llm_threads.help": "عدد الخيوط التي يستخدمها llama.cpp للتوليد.",
+    "pref.local_model.label": "ملف النموذج المحلي",
+    "pref.local_model.help": "يتجاوز ملف تعريف النموذج عند اختيار نموذج GGUF محلي.",
+    "pref.online_enabled.label": "استخدام LLM عبر الإنترنت",
+    "pref.online_enabled.help": (
+        "عند التفعيل تُستخدم إجابات مزوّد الخدمة المتوافق مع OpenAI بدلًا من "
+        "النموذج المحلي."
+    ),
+    "pref.online_provider.label": "اسم المزوّد",
+    "pref.online_provider.help": "تسمية مثل OpenAI أو OpenRouter أو Groq أو Ollama.",
+    "pref.online_base_url.label": "عنوان URL الأساسي",
+    "pref.online_base_url.help": (
+        "عنوان API الأساسي المتوافق مع OpenAI، مثل https://api.openai.com/v1."
+    ),
+    "pref.online_api_key.label": "مفتاح API",
+    "pref.online_api_key.help": (
+        "يُرسل فقط إلى المزوّد المُعدّ. اتركه فارغًا للإبقاء على المفتاح المحفوظ."
+    ),
+    "pref.online_model.label": "النموذج عبر الإنترنت",
+    "pref.online_model.help": (
+        "معرّف النموذج المرسل إلى المزوّد. حمّل نماذج المزوّد لاختيار واحد."
+    ),
+    "pref.online_timeout.label": "مهلة الطلب (ثوانٍ)",
+    "pref.online_timeout.help": "أقصى انتظار لطلب المزوّد عبر الإنترنت.",
+    "pref.confidence.label": "الحد الأدنى للثقة",
+    "pref.confidence.help": "تحت هذه القيمة تُرفض الإجابة لعدم كفاية الأدلة.",
+    "pref.coverage.label": "الحد الأدنى لتغطية السؤال",
+    "pref.coverage.help": "نسبة مصطلحات السؤال التي يجب أن ترد في المقطع الأعلى.",
+    "pref.top_k.label": "المقاطع بعد إعادة الترتيب",
+    "pref.top_k.help": "عدد مقاطع الأدلة المحفوظة لسياق الإجابة.",
+    "pref.min_hits.label": "الحد الأدنى للمقاطع",
+    "pref.min_hits.help": "إذا كانت الأدلة أقل من هذا العدد تُرفض الإجابة.",
+    "pref.strict.label": "تحقق صارم من الاستشهاد",
+    "pref.strict.help": "حجب الإجابات التي تفشل اقتباساتها أو استشهاداتها في التحقق.",
+    "pref.direct.label": "السماح بوضع النموذج المباشر",
+    "pref.direct.help": "السماح بإجابات غير مستندة إلى المستندات بعد تأكيد صريح.",
+    "pref.model_only.label": "الإجابة من النموذج فقط (تجاوز المستندات)",
+    "pref.model_only.help": (
+        "لا يبحث في المستندات ولا يستشهد بها. تأتي الإجابات من النموذج المحلي أو "
+        "عبر الإنترنت وتُعلَّم بأنها مولّدة."
+    ),
+    "pref.max_sources.label": "الحد الأقصى للمصادر",
+    "pref.max_sources.help": "كتل الأدلة المحزومة في مطالبة نموذج واحدة.",
+    "pref.ocr_enabled.label": "تفعيل OCR",
+    "pref.ocr_enabled.help": "استخدام Tesseract للصفحات والصور الممسوحة ضوئيًا.",
+    "pref.ocr_languages.label": "لغات OCR",
+    "pref.ocr_languages.help": "رموز لغات Tesseract، مثل fas+ara+eng.",
+    "pref.ocr_dpi.label": "دقة OCR (DPI)",
+    "pref.ocr_dpi.help": "دقة تحويل صفحات PDF الممسوحة إلى صور.",
+    "pref.pdf_ocr.label": "OCR احتياطي لـ PDF",
+    "pref.pdf_ocr.help": "تشغيل OCR للصفحات التي تفتقر طبقتها النصية الأصلية أو تالفة.",
+    "pref.pdf_quality.label": "عتبة جودة PDF",
+    "pref.pdf_quality.help": "النص الأصلي تحت هذه الدرجة يفعّل OCR الاحتياطي.",
+    "pref.chunk_target.label": "حجم المقطع المستهدف (رموز)",
+    "pref.chunk_target.help": "الحجم المفضل لمقاطع الاسترجاع.",
+    "pref.chunk_max.label": "أقصى حجم للمقطع (رموز)",
+    "pref.chunk_max.help": "الحد الأقصى قبل بدء مقطع جديد؛ يجب أن يكون ≥ الهدف.",
+    "pref.chunk_overlap.label": "نسبة تداخل المقاطع",
+    "pref.chunk_overlap.help": "جزء من المقطع السابق يُكرر للسياق.",
+    "pref.chunk_headings.label": "الاحتفاظ بمقاطع العناوين",
+    "pref.chunk_headings.help": "فهرسة عناوين الأقسام كمقاطع مستقلة.",
+    "errors.required": "هذه القيمة مطلوبة.",
+    "errors.number": "أدخل رقمًا صالحًا.",
+    "errors.invalid": "أدخل قيمة صالحة.",
+    "errors.range": "القيمة خارج النطاق الآمن.",
+    "errors.choice": "اختر إحدى القيم المسموح بها.",
+    "errors.format": "استخدم رموز لغات تفصل بينها علامة +، مثل fas+ara+eng.",
+    "errors.url": "أدخل عنوان URL صالحًا بصيغة http:// أو https:// دون بيانات اعتماد.",
+    "errors.chunk_order": "يجب أن يكون أقصى حجم للمقطع أكبر من أو يساوي الحجم المستهدف.",
+    "errors.context_order": "يجب أن تكون ميزانية الإجابة أصغر من حجم السياق.",
+    "errors.generic": "حدث خطأ ما.",
+    "errors.generation_busy": (
+        "تجري إجابة أخرى الآن. انتظر انتهاءها أو أوقفها أولًا."
+    ),
+    "errors.invalid_language": "لغة الواجهة غير مدعومة.",
+    "errors.invalid_request": "الطلب غير صالح.",
+    "errors.invalid_scope": "نطاق المستندات غير صالح.",
+    "errors.invalid_document_ids": "معرّفات المستندات غير صالحة.",
+    "errors.invalid_conversation": "معرّف المحادثة غير صالح.",
+    "errors.conversation_not_found": "لم تُعثر على المحادثة.",
+    "errors.question_too_long": "السؤال طويل جدًا.",
+    "errors.too_many_files": "تم رفع عدد كبير جدًا من الملفات.",
+    "errors.document_running_delete": "انتظر انتهاء مهمة الاستيعاب الجارية قبل الحذف.",
+    "errors.document_running_reindex": (
+        "انتظر انتهاء مهمة الاستيعاب الجارية قبل إعادة الفهرسة."
+    ),
+    "errors.document_running_retry": "مهمة الاستيعاب الحالية لا تزال قيد التشغيل.",
+    "errors.chunk_not_found": "لم يُعثر على المقطع.",
+    "errors.model_kind_required": "نوع النموذج ومعرّفه مطلوبان.",
+    "errors.local_model_unavailable": "النموذج المحلي المحدد غير متاح.",
+    "errors.online_provider_first": "قم بإعداد المزوّد عبر الإنترنت في الإعدادات أولًا.",
+    "errors.online_base_url_required": "عنوان URL الأساسي للمزوّد مطلوب.",
+    "errors.online_base_url_scheme": "يجب أن يبدأ عنوان URL الأساسي بـ http:// أو https://.",
+    "errors.online_base_url_credentials": "يجب ألا يتضمن عنوان URL الأساسي بيانات اعتماد.",
+    "errors.online_base_url_query": "يجب ألا يحتوي عنوان URL الأساسي على استعلام أو جزء.",
+    "errors.online_model_required": "لم يُحدد أي نموذج عبر الإنترنت.",
+    "errors.generation_failed": "تعذّر توليد الإجابة.",
+    "errors.generation_id_required": "معرّف التوليد مطلوب.",
+    "errors.authentication_required": "المصادقة مطلوبة.",
+    "errors.session_expired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+    "errors.file_empty": "الملف المرفوع فارغ.",
+    "errors.unsupported_file_type": "نوع الملف هذا غير مسموح به.",
+    "errors.filename_conflict": "اسم الملف هذا مخصص بالفعل لمستند آخر.",
+    "errors.upload_failed": "تعذّر رفع الملف.",
+    "errors.provider_request_failed": "فشل طلب المزوّد عبر الإنترنت: {detail}",
+    "errors.online_disabled": "LLM عبر الإنترنت معطّل.",
+    "errors.online_not_configured": "إعدادات مزوّد LLM عبر الإنترنت غير مكتملة.",
+    "errors.online_connected": "تم الاتصال.",
+    "errors.online_connected_check": "تم الاتصال (نجح فحص التوليد).",
+    "errors.not_local": "إجراء الخروج متاح فقط من هذا الكمبيوتر.",
+    "errors.no_pid": "لم يُعثر على ملف PID للمشرف. شغّل التطبيق عبر run.sh.",
+    "errors.invalid_pid": "ملف PID للمشرف غير صالح.",
+    "errors.pid_self": "رُفض إرسال إشارة إلى عملية الويب نفسها.",
+    "errors.stale_pid": "عملية المشرف لم تعد قيد التشغيل.",
+    "errors.signal_failed": "تعذّر إرسال إشارة إلى المشرف.",
+    "errors.upload_none": "اختر ملفًا واحدًا على الأقل.",
+    "exit.confirm": "إيقاف الخادم المحلي وجميع عمال الخلفية؟",
+    "exit.button": "إيقاف الخادم",
+    "exit.title": "إيقاف الخادم",
+    "exit.text": "يرسل هذا طلب إيقاف إلى مشرف run.sh.",
+    "exit.failed_title": "تعذّر إيقاف الخادم",
+    "exit.failed_text": (
+        "نقطة نهاية الخروج متاحة فقط من loopback وفقط عندما يكون مشرف run.sh قيد "
+        "التشغيل."
+    ),
+    "exit.local_only": "متاح من هذا الكمبيوتر فقط.",
+    "exit.stopped_title": "الخادم يتوقف",
+    "exit.stopped_text": (
+        "تم إرسال إشارة إلى المشرف. سيخرج خادم الويب وعامل الاستيعاب قريبًا؛ يمكنك "
+        "إغلاق هذه النافذة بأمان."
+    ),
+    "exit.stopped_hint": "يمكنك إعادة التشغيل لاحقًا باستخدام سكربت التشغيل.",
+    "exit.stopped_close": "إغلاق هذه النافذة",
+    "exit.pid_label": "PID المشرف",
+    "exit.signal_sent": "تم قبول طلب الإيقاف.",
+    "auth.logout": "تسجيل الخروج",
+    "auth.logout_aria": "تسجيل الخروج من الحساب الحالي",
+    "auth.signed_in_as": "مسجّل الدخول باسم {username}",
+    "auth.login": "تسجيل الدخول",
+    "login.title": "تسجيل الدخول",
+    "login.lead": "أدخل حسابك المحلي للمتابعة.",
+    "login.username": "اسم المستخدم",
+    "login.password": "كلمة المرور",
+    "login.submit": "تسجيل الدخول",
+    "login.hint": "يُنشأ المدير الافتراضي أثناء التثبيت.",
+    "login.error.required": "أدخل اسم المستخدم وكلمة المرور.",
+    "login.error.invalid": "اسم المستخدم أو كلمة المرور غير صحيحة.",
+    "login.error.inactive": "هذا الحساب معطّل.",
+    "login.expired": "سُجّل خروجك تلقائيًا بعد 15 دقيقة من عدم النشاط.",
+    "login.success": "مرحبًا، {username}.",
+    "login.logged_out": "تم تسجيل خروجك.",
+    "session.expiring": "تنتهي جلستك خلال {seconds} ثانية بسبب عدم النشاط.",
+    "session.expired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+    "clock.label": "التاريخ والوقت المحليان",
+    "theme.toggle": "تبديل الوضع الفاتح/الداكن",
+    "lang.current": "اللغة",
+    "filters.title": "عوامل التصفية",
+    "filters.search": "بحث",
+    "filters.search_placeholder": "التصفية حسب اسم الملف…",
+    "filters.status": "الحالة",
+    "filters.language": "اللغة",
+    "filters.created": "تاريخ الإنشاء",
+    "filters.any_date": "أي تاريخ",
+    "filters.all": "الكل",
+    "filters.clear": "مسح عوامل التصفية",
+    "filters.active": "{count} عوامل تصفية نشطة",
+    "filters.results": "{shown} من {total} مستندات",
+    "docs.no_matches": "لا توجد مستندات تطابق عوامل التصفية الحالية.",
+    "docs.view.cards": "عرض البطاقات",
+    "docs.view.table": "عرض الجدول",
+    "table.filename": "اسم الملف",
+    "table.status": "الحالة",
+    "table.language": "اللغة",
+    "table.pages": "الصفحات",
+    "table.chunks": "المقاطع",
+    "table.size": "الحجم",
+    "table.created": "تاريخ الإنشاء",
+    "table.actions": "الإجراءات",
+    "table.filter_column": "تصفية {column}",
+    "table.sort_column": "ترتيب حسب {column}",
+    "table.empty": "لا توجد مستندات",
+    "picker.select_date": "اختر التاريخ",
+    "picker.select_time": "اختر الوقت",
+    "picker.today": "اليوم",
+    "picker.now": "الآن",
+    "picker.clear": "مسح",
+    "picker.done": "تم",
+    "picker.prev_month": "الشهر السابق",
+    "picker.next_month": "الشهر التالي",
+    "picker.hours": "الساعة",
+    "picker.minutes": "الدقيقة",
+    "picker.seconds": "الثانية",
+    "picker.open": "فتح منتقي التاريخ",
+    "picker.clear_value": "مسح القيمة",
 }
-# Include a Persian key that is not present in English, if one is ever added.
+
+TRANSLATIONS: dict[str, dict[str, str]] = {
+    key: {
+        "en": value,
+        "fa": _FA.get(key, value),
+        "ar": _AR.get(key, value),
+    }
+    for key, value in _EN.items()
+}
+# Include keys that are not present in English, if one is ever added.
 for _key, _value in _FA.items():
-    TRANSLATIONS.setdefault(_key, {"en": _key, "fa": _value})
+    TRANSLATIONS.setdefault(
+        _key,
+        {"en": _key, "fa": _value, "ar": _AR.get(_key, _value)},
+    )
+for _key, _value in _AR.items():
+    TRANSLATIONS.setdefault(
+        _key,
+        {"en": _key, "fa": _FA.get(_key, _key), "ar": _value},
+    )
 
 
 def normalize_ui_language(value: str | None) -> str:
@@ -1042,9 +1658,15 @@ def ui_strings(language: str = "en") -> dict[str, str]:
 
 
 def missing_translation_keys() -> list[str]:
-    """Utility used by tests/docs to keep both dictionaries in sync."""
+    """Utility used by tests/docs to keep all dictionaries in sync."""
 
-    return sorted(set(_EN) ^ set(_FA))
+    all_keys = set(_EN) | set(_FA) | set(_AR)
+    missing: set[str] = set()
+    for table in (_EN, _FA, _AR):
+        for key in all_keys:
+            if key not in table:
+                missing.add(key)
+    return sorted(missing)
 
 
 def translation_table() -> Mapping[str, Mapping[str, str]]:

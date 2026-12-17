@@ -28,16 +28,23 @@ class Stage:
     weight: int
     label_en: str
     label_fa: str
+    label_ar: str = ""
 
 
 STAGES: tuple[Stage, ...] = (
-    Stage("upload", 5, "Upload and validation", "بارگذاری و اعتبارسنجی"),
-    Stage("extract", 20, "Extracting text", "استخراج متن"),
-    Stage("ocr", 30, "Running OCR", "اجرای OCR"),
-    Stage("normalize", 5, "Cleaning and normalization", "پاک‌سازی و نرمال‌سازی"),
-    Stage("chunk", 5, "Chunking", "قطعه‌بندی"),
-    Stage("embed", 25, "Creating embeddings", "ساخت امبدینگ"),
-    Stage("index", 10, "Building indexes", "ساخت نمایه‌ها"),
+    Stage("upload", 5, "Upload and validation", "بارگذاری و اعتبارسنجی", "الرفع والتحقق"),
+    Stage("extract", 20, "Extracting text", "استخراج متن", "استخراج النص"),
+    Stage("ocr", 30, "Running OCR", "اجرای OCR", "تشغیل OCR"),
+    Stage(
+        "normalize",
+        5,
+        "Cleaning and normalization",
+        "پاک‌سازی و نرمال‌سازی",
+        "التنظيف والتطبيع",
+    ),
+    Stage("chunk", 5, "Chunking", "قطعه‌بندی", "التقطيع"),
+    Stage("embed", 25, "Creating embeddings", "ساخت امبدینگ", "إنشاء التضمينات"),
+    Stage("index", 10, "Building indexes", "ساخت نمایه‌ها", "بناء الفهارس"),
 )
 
 STAGE_MAP = {stage.key: stage for stage in STAGES}
@@ -65,8 +72,14 @@ def progress_for(stage: str, fraction: float = 1.0) -> int:
 def stage_label(stage: str) -> dict[str, str]:
     stage_def = STAGE_MAP.get(stage)
     if stage_def is None:
-        return {"key": stage, "en": stage.replace("_", " ").title(), "fa": stage}
-    return {"key": stage_def.key, "en": stage_def.label_en, "fa": stage_def.label_fa}
+        label = stage.replace("_", " ").title()
+        return {"key": stage, "en": label, "fa": stage, "ar": label}
+    return {
+        "key": stage_def.key,
+        "en": stage_def.label_en,
+        "fa": stage_def.label_fa,
+        "ar": stage_def.label_ar or stage_def.label_en,
+    }
 
 
 DOCUMENT_STATUS_BY_STAGE = {

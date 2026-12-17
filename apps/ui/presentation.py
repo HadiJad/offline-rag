@@ -11,32 +11,32 @@ from apps.ingestion.progress import job_payload, stage_label
 from apps.ui.i18n import normalize_ui_language
 
 DOCUMENT_STATUS_LABELS: dict[str, dict[str, str]] = {
-    "uploaded": {"en": "Uploaded", "fa": "بارگذاری شد"},
-    "queued": {"en": "Queued", "fa": "در صف"},
-    "extracting": {"en": "Extracting", "fa": "استخراج متن"},
-    "ocr": {"en": "Running OCR", "fa": "اجرای OCR"},
-    "chunking": {"en": "Chunking", "fa": "قطعه‌بندی"},
-    "embedding": {"en": "Embedding", "fa": "ساخت امبدینگ"},
-    "indexing": {"en": "Indexing", "fa": "ساخت نمایه"},
-    "ready": {"en": "Ready", "fa": "آماده"},
-    "failed": {"en": "Failed", "fa": "ناموفق"},
+    "uploaded": {"en": "Uploaded", "fa": "بارگذاری شد", "ar": "تم الرفع"},
+    "queued": {"en": "Queued", "fa": "در صف", "ar": "قيد الانتظار"},
+    "extracting": {"en": "Extracting", "fa": "استخراج متن", "ar": "استخراج النص"},
+    "ocr": {"en": "Running OCR", "fa": "اجرای OCR", "ar": "تشغيل OCR"},
+    "chunking": {"en": "Chunking", "fa": "قطعه‌بندی", "ar": "التقطيع"},
+    "embedding": {"en": "Embedding", "fa": "ساخت امبدینگ", "ar": "إنشاء التضمينات"},
+    "indexing": {"en": "Indexing", "fa": "ساخت نمایه", "ar": "بناء الفهرس"},
+    "ready": {"en": "Ready", "fa": "آماده", "ar": "جاهز"},
+    "failed": {"en": "Failed", "fa": "ناموفق", "ar": "فشل"},
 }
 
 LANGUAGE_LABELS: dict[str, dict[str, str]] = {
-    "fa": {"en": "Persian", "fa": "فارسی"},
-    "ar": {"en": "Arabic", "fa": "عربی"},
-    "en": {"en": "English", "fa": "انگلیسی"},
-    "mixed": {"en": "Mixed", "fa": "ترکیبی"},
-    "unknown": {"en": "Unknown", "fa": "نامشخص"},
-    "": {"en": "Not detected", "fa": "تشخیص داده نشده"},
+    "fa": {"en": "Persian", "fa": "فارسی", "ar": "الفارسية"},
+    "ar": {"en": "Arabic", "fa": "عربی", "ar": "العربية"},
+    "en": {"en": "English", "fa": "انگلیسی", "ar": "الإنجليزية"},
+    "mixed": {"en": "Mixed", "fa": "ترکیبی", "ar": "مختلط"},
+    "unknown": {"en": "Unknown", "fa": "نامشخص", "ar": "غير معروف"},
+    "": {"en": "Not detected", "fa": "تشخیص داده نشده", "ar": "لم يُكتشف"},
 }
 
 JOB_STATUS_LABELS: dict[str, dict[str, str]] = {
-    "queued": {"en": "Queued", "fa": "در صف"},
-    "running": {"en": "Running", "fa": "در حال اجرا"},
-    "succeeded": {"en": "Succeeded", "fa": "موفق"},
-    "failed": {"en": "Failed", "fa": "ناموفق"},
-    "canceled": {"en": "Canceled", "fa": "لغو شد"},
+    "queued": {"en": "Queued", "fa": "در صف", "ar": "قيد الانتظار"},
+    "running": {"en": "Running", "fa": "در حال اجرا", "ar": "قيد التشغيل"},
+    "succeeded": {"en": "Succeeded", "fa": "موفق", "ar": "نجح"},
+    "failed": {"en": "Failed", "fa": "ناموفق", "ar": "فشل"},
+    "canceled": {"en": "Canceled", "fa": "لغو شد", "ar": "أُلغي"},
 }
 
 REPORT_SUMMARY_KEYS = (
@@ -79,8 +79,14 @@ def _label(table: dict[str, dict[str, str]], key: str, language: str) -> dict[st
     entry = table.get(str(key)) or {
         "en": str(key or "unknown").replace("_", " ").title(),
         "fa": str(key or "unknown"),
+        "ar": str(key or "unknown"),
     }
-    return {"en": entry["en"], "fa": entry["fa"], "current": entry[language]}
+    return {
+        "en": entry["en"],
+        "fa": entry.get("fa", entry["en"]),
+        "ar": entry.get("ar", entry["en"]),
+        "current": entry.get(language, entry["en"]),
+    }
 
 
 def _report_summary(report: Any) -> dict:

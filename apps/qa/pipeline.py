@@ -218,10 +218,11 @@ _CONFIRMATION_LABELS = {
 
 
 def confirmation_payload() -> dict:
-    """Bilingual confirmation dialog content for direct-model mode.
+    """Trilingual confirmation dialog content for direct-model mode.
 
-    The answer field is localized to the question language, but the UI must show
-    the choice in both Persian and English as required by the project brief.
+    The answer field is localized to the question language, while the payload
+    keeps English, Persian and Arabic labels so the client can render the
+    selected interface language.
     """
 
     return {
@@ -351,6 +352,7 @@ class _Prepared:
     warnings: list[str] = field(default_factory=list)
     direct_confirmed: bool = False
     model_only: bool = False
+    ui_language: str = ""
 
 
 def _dedupe(values: Sequence[str]) -> list[str]:
@@ -599,6 +601,7 @@ class QAPipeline:
         use_history: bool = True,
         persist: bool = True,
         language: str | None = None,
+        ui_language: str | None = None,
         cancellation: CancellationToken | None = None,
         on_delta=None,
     ) -> QAResult:
@@ -612,6 +615,7 @@ class QAPipeline:
             use_history=use_history,
             persist=persist,
             language=language,
+            ui_language=ui_language,
             cancellation=cancellation,
         )
         if early is not None:
@@ -692,6 +696,7 @@ class QAPipeline:
         use_history: bool = True,
         persist: bool = True,
         language: str | None = None,
+        ui_language: str | None = None,
         cancellation: CancellationToken | None = None,
     ) -> Iterator[dict]:
         prepared, early = self._prepare(
@@ -704,6 +709,7 @@ class QAPipeline:
             use_history=use_history,
             persist=persist,
             language=language,
+            ui_language=ui_language,
             cancellation=cancellation,
         )
         if early is not None:
@@ -835,7 +841,8 @@ class QAPipeline:
         use_history: bool,
         persist: bool,
         language: str | None,
-        cancellation: CancellationToken | None,
+        ui_language: str | None = None,
+        cancellation: CancellationToken | None = None,
     ) -> tuple[_Prepared, QAResult | None]:
         started = time.perf_counter()
         raw_question = str(question or "").strip()
@@ -844,6 +851,11 @@ class QAPipeline:
         if selected_language not in SUPPORTED_LANGUAGES:
             selected_language = "en"
         prompt_language = selected_language if selected_language in SUPPORTED_LANGUAGES else "en"
+        refusal_language = prompt_language
+        if ui_language:
+            candidate = str(ui_language).strip().lower()
+            if candidate in SUPPORTED_LANGUAGES:
+                refusal_language = candidate
         active_conversation = conversation or self.conversation
         normalized_filters = self._normalize_filters(filters, document_ids)
         prepared = _Prepared(
@@ -858,6 +870,7 @@ class QAPipeline:
             started=started,
             filters=normalized_filters,
             direct_confirmed=direct_confirmed,
+            ui_language=refusal_language,
         )
 
         if not raw_question:
@@ -1250,7 +1263,8 @@ class QAPipeline:
         requires_confirmation: bool = False,
     ) -> QAResult:
         if answer is None:
-            answer = refusal_message(prepared.prompt_language, reason) if reason else ""
+            refusal_language = prepared.ui_language or prepared.prompt_language
+            answer = refusal_message(refusal_language, reason) if reason else ""
         if confidence is None:
             confidence = (
                 prepared.retrieval.confidence

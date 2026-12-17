@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" role="img" aria-label="Saudi Arabia">
+  <rect width="60" height="40" fill="#006c35"/>
+  <g fill="#ffffff">
+    <path d="M14 16.5h32v1.3H14zM18 19h24v1.1H18zM22 21.4h16v1.1H22z"/>
+    <path d="M13 25.5c5-1.1 9.5 1.2 15 0s9.5-1.1 19 .2v1.1c-9.5-1.3-13.5-.9-19 .3s-10 1.1-15 0z"/>
+  </g>
+</svg>

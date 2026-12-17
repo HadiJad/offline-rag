@@ -713,3 +713,35 @@ def test_confidence_label_and_refusal_helper_are_stable():
     assert "لم يتم العثور" in refusal_message("ar", "not_found")
     # Unknown languages and reasons degrade to English/insufficient evidence.
     assert "enough evidence" in refusal_message("fr", "unknown_reason")
+
+
+def test_ui_language_controls_refusal_and_confirmation_messages():
+    pipeline, model, retriever = _pipeline(["unused"], hits=[make_hit(FRENCH_TEXT)])
+    result = pipeline.answer(
+        FRENCH_QUESTION,
+        persist=False,
+        document_ids=(),
+        direct_confirmed=False,
+        ui_language="ar",
+    )
+    assert result.status == STATUS_CONFIRMATION_REQUIRED
+    assert "لم يتم اختيار أي مستند" in result.answer
+    # The confirmation payload keeps all three UI languages for the client.
+    assert result.confirmation["messages"]["ar"] == result.answer
+    assert result.confirmation["messages"]["fa"]
+    assert result.confirmation["messages"]["en"]
+    assert result.confirmation["confirm_label"]["ar"] == "نعم، اسأل النموذج مباشرة"
+    assert model.calls == []
+    assert retriever.calls == []
+
+
+def test_ui_language_none_keeps_question_language_for_refusals():
+    pipeline, _model, _retriever = _pipeline(["unused"])
+    result = pipeline.answer(
+        FRENCH_QUESTION,
+        persist=False,
+        document_ids=(),
+        direct_confirmed=False,
+    )
+    assert result.status == STATUS_CONFIRMATION_REQUIRED
+    assert "No documents are selected" in result.answer
